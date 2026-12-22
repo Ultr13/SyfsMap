@@ -1,0 +1,7116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
+
+  <meta name="theme-color" content="#e8edf3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <title>SYFS MAP — Explore without limits.</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+  >
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    /* =========================================================
+       SYFS MAP 2.0
+       DESIGN TOKENS
+    ========================================================= */
+
+    :root {
+      color-scheme: light;
+
+      --accent: #087eff;
+      --accent-strong: #006ce0;
+      --accent-soft: rgba(0, 122, 255, .115);
+
+      --text: #17202c;
+      --secondary: #64707f;
+      --tertiary: #84909e;
+
+      --danger: #ed4147;
+      --success: #25b778;
+
+      --surface: rgba(255, 255, 255, .42);
+      --surface-hover: rgba(255, 255, 255, .68);
+      --surface-muted: rgba(76, 92, 117, .075);
+
+      --line: rgba(40, 55, 78, .105);
+      --edge: rgba(255, 255, 255, .86);
+
+      --glass-primary: rgba(247, 250, 255, .66);
+      --glass-floating: rgba(253, 254, 255, .71);
+      --glass-navigation: rgba(248, 250, 255, .74);
+      --glass-search: rgba(252, 253, 255, .78);
+      --glass-sheet: rgba(247, 250, 255, .79);
+      --glass-control: rgba(255, 255, 255, .44);
+
+      --glass-shadow:
+        0 14px 48px rgba(34, 52, 77, .13),
+        0 3px 10px rgba(34, 52, 77, .075),
+        inset 0 1px 0 rgba(255, 255, 255, .96),
+        inset 0 -1px 1px rgba(255, 255, 255, .32);
+
+      --reflection: rgba(255, 255, 255, .44);
+
+      --spring: cubic-bezier(.22, 1.2, .36, 1);
+      --smooth: cubic-bezier(.22, 1, .36, 1);
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+
+      --gap: 16px;
+      --nav-height: 76px;
+      --top: calc(var(--safe-top) + 16px);
+      --bottom: calc(var(--safe-bottom) + 15px);
+      --sheet-bottom: calc(var(--bottom) + var(--nav-height) + 12px);
+
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "SF Pro Display",
+        "SF Pro Text",
+        "Segoe UI",
+        system-ui,
+        sans-serif;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+
+      --accent: #429cff;
+      --accent-strong: #69afff;
+      --accent-soft: rgba(49, 143, 255, .19);
+
+      --text: #f3f5fa;
+      --secondary: #a7b1c0;
+      --tertiary: #8b95a5;
+
+      --danger: #ff676c;
+      --success: #42d99c;
+
+      --surface: rgba(255, 255, 255, .065);
+      --surface-hover: rgba(255, 255, 255, .115);
+      --surface-muted: rgba(255, 255, 255, .065);
+
+      --line: rgba(255, 255, 255, .11);
+      --edge: rgba(255, 255, 255, .19);
+
+      --glass-primary: rgba(27, 34, 47, .69);
+      --glass-floating: rgba(30, 38, 52, .74);
+      --glass-navigation: rgba(25, 32, 45, .77);
+      --glass-search: rgba(29, 36, 49, .79);
+      --glass-sheet: rgba(24, 31, 44, .84);
+      --glass-control: rgba(255, 255, 255, .075);
+
+      --glass-shadow:
+        0 18px 54px rgba(0, 0, 0, .31),
+        0 4px 14px rgba(0, 0, 0, .18),
+        inset 0 1px 0 rgba(255, 255, 255, .15),
+        inset 0 -1px 0 rgba(255, 255, 255, .035);
+
+      --reflection: rgba(255, 255, 255, .085);
+    }
+
+    /* =========================================================
+       BASE
+    ========================================================= */
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+
+      background: #dce8e9;
+      color: var(--text);
+
+      font-size: 15px;
+      line-height: 1.4;
+      letter-spacing: -.2px;
+
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+
+      transition:
+        transform .28s var(--spring),
+        background-color .22s ease,
+        color .22s ease,
+        opacity .22s ease;
+    }
+
+    button:active {
+      transform: scale(.94);
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: default;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    input,
+    textarea,
+    select {
+      min-width: 0;
+      border: 0;
+      outline: none;
+
+      background: transparent;
+
+      font-size: 16px;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--tertiary);
+    }
+
+    input[type="search"]::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+
+      stroke-width: 2;
+      vertical-align: middle;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 25px;
+      font-weight: 750;
+      line-height: 1.18;
+      letter-spacing: -.95px;
+    }
+
+    h3 {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.45px;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* =========================================================
+       LIQUID GLASS ENGINE
+    ========================================================= */
+
+    .glass {
+      --glass-fill: var(--glass-primary);
+      --glass-blur: 28px;
+      --glass-saturation: 175%;
+
+      position: relative;
+      isolation: isolate;
+
+      background: var(--glass-fill);
+
+      -webkit-backdrop-filter:
+        blur(var(--glass-blur))
+        saturate(var(--glass-saturation));
+
+      backdrop-filter:
+        blur(var(--glass-blur))
+        saturate(var(--glass-saturation));
+
+      border: 1px solid var(--edge);
+
+      box-shadow: var(--glass-shadow);
+
+      transition:
+        background-color .35s ease,
+        border-color .35s ease,
+        box-shadow .35s ease;
+    }
+
+    .glass::before {
+      content: "";
+
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+
+      border-radius: inherit;
+      pointer-events: none;
+
+      background:
+        linear-gradient(
+          145deg,
+          var(--reflection) 0%,
+          transparent 23%,
+          transparent 74%,
+          rgba(255, 255, 255, .035) 100%
+        );
+
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 255, 255, .12),
+        inset -1px -1px 0 rgba(255, 255, 255, .055);
+    }
+
+    .glass::after {
+      content: "";
+
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+
+      height: 1px;
+
+      border-radius: 100%;
+      pointer-events: none;
+
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--reflection),
+        transparent
+      );
+    }
+
+    .glass-primary {
+      --glass-fill: var(--glass-primary);
+      --glass-blur: 30px;
+      --glass-saturation: 175%;
+    }
+
+    .glass-floating {
+      --glass-fill: var(--glass-floating);
+      --glass-blur: 22px;
+      --glass-saturation: 185%;
+    }
+
+    .glass-navigation {
+      --glass-fill: var(--glass-navigation);
+      --glass-blur: 34px;
+      --glass-saturation: 195%;
+    }
+
+    .glass-search {
+      --glass-fill: var(--glass-search);
+      --glass-blur: 32px;
+      --glass-saturation: 180%;
+    }
+
+    .glass-sheet {
+      --glass-fill: var(--glass-sheet);
+      --glass-blur: 38px;
+      --glass-saturation: 175%;
+    }
+
+    .glass-control {
+      --glass-fill: var(--glass-control);
+      --glass-blur: 14px;
+      --glass-saturation: 150%;
+
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .16),
+        0 2px 6px rgba(32, 49, 73, .035);
+    }
+
+    /* Real Liquid Glass: SVG displacement + optical blur.
+       Browsers without SVG backdrop-filter keep the layered glass fallback below. */
+    @supports ((backdrop-filter: url("#displacementFilter")) or
+               (-webkit-backdrop-filter: url("#displacementFilter"))) {
+      :root[data-glass="real"] .glass {
+        -webkit-backdrop-filter: url("#displacementFilter") blur(2px) saturate(180%);
+        backdrop-filter: url("#displacementFilter") blur(2px) saturate(180%);
+      }
+    }
+
+    :root[data-glass="real"] .glass {
+      border-color: rgba(255,255,255,.48);
+      background: linear-gradient(132deg, rgba(255,255,255,.19), transparent 34%), var(--glass-fill);
+      box-shadow: 0 18px 48px rgba(8,18,35,.14), 0 3px 12px rgba(8,18,35,.08),
+        inset 0 1.5px 0 rgba(255,255,255,.72), inset 1px 0 0 rgba(255,255,255,.22),
+        inset -1px 0 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(255,255,255,.20);
+    }
+    :root[data-glass="real"] .glass::before {
+      background:
+        radial-gradient(120% 75% at 8% 0%, rgba(255,255,255,.34), transparent 54%),
+        radial-gradient(90% 65% at 100% 100%, rgba(117,190,255,.10), transparent 62%),
+        linear-gradient(145deg, rgba(255,255,255,.15), transparent 28%, transparent 72%, rgba(255,255,255,.09));
+      box-shadow: inset 1px 1px 0 rgba(255,255,255,.38),
+        inset -1px -1px 0 rgba(255,255,255,.14), inset 0 0 18px rgba(255,255,255,.045);
+    }
+    :root[data-glass="real"] .glass::after {
+      left: 7%; right: 7%; height: 1.5px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.88) 22%,
+        rgba(255,255,255,.42) 50%, rgba(255,255,255,.78) 78%, transparent);
+      filter: blur(.25px);
+    }
+    :root[data-theme="dark"][data-glass="real"] .glass {
+      border-color: rgba(220,235,255,.24);
+      box-shadow: 0 20px 52px rgba(0,0,0,.32), 0 4px 14px rgba(0,0,0,.20),
+        inset 0 1.5px 0 rgba(255,255,255,.23), inset 1px 0 0 rgba(255,255,255,.10),
+        inset -1px 0 0 rgba(255,255,255,.07), inset 0 -1px 0 rgba(255,255,255,.08);
+    }
+    :root[data-theme="dark"][data-glass="real"] .glass::before {
+      background:
+        radial-gradient(120% 75% at 8% 0%, rgba(255,255,255,.13), transparent 54%),
+        radial-gradient(90% 65% at 100% 100%, rgba(64,145,255,.10), transparent 62%),
+        linear-gradient(145deg, rgba(255,255,255,.07), transparent 30%, transparent 72%, rgba(255,255,255,.035));
+    }
+
+    @supports not (
+      (backdrop-filter: blur(1px)) or
+      (-webkit-backdrop-filter: blur(1px))
+    ) {
+      .glass {
+        background: rgba(246, 249, 253, .96);
+      }
+
+      [data-theme="dark"] .glass {
+        background: rgba(27, 34, 47, .96);
+      }
+    }
+
+    /* =========================================================
+       PERFORMANCE — меньше слоёв backdrop-filter, меньше радиус
+    ========================================================= */
+
+    /* Лёгкое: небольшой радиус, без saturate, без вложенного размытия */
+    :root:not([data-glass="real"]) .glass {
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 18px rgba(30, 45, 66, .14), inset 0 1px 0 var(--edge);
+    }
+    :root:not([data-glass="real"]) .search-bar:focus-within { transform: none; }
+
+    /* Стекло внутри стекла (категории в панели поиска) — без второго blur */
+    :root[data-glass] .glass .glass {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+    }
+
+    /* Быстрое: вообще без backdrop-filter, для слабых устройств */
+    :root[data-glass="flat"] { --glass-solid: rgba(247, 250, 255, .94); }
+    :root[data-glass="flat"][data-theme="dark"] { --glass-solid: rgba(26, 33, 46, .95); }
+    :root[data-glass="flat"] .glass {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: var(--glass-solid);
+      box-shadow: 0 2px 8px rgba(30, 45, 66, .16), inset 0 1px 0 var(--edge);
+    }
+    :root[data-glass="flat"] .glass .glass { background: var(--surface-muted); }
+    :root[data-glass="flat"] .glass::before,
+    :root[data-glass="flat"] .glass::after,
+    :root[data-glass="flat"] .map-shade { display: none; }
+
+    /* Скрытые панели не должны рендерить backdrop-filter */
+    .glass.sheet {
+      visibility: hidden;
+      transition: opacity .24s ease, transform .45s var(--spring), visibility 0s linear .45s;
+    }
+    .glass.sheet.open {
+      visibility: visible;
+      transition: opacity .24s ease, transform .45s var(--spring), visibility 0s;
+    }
+    .glass.toast {
+      visibility: hidden;
+      transition: opacity .22s ease, transform .4s var(--spring), visibility 0s linear .4s;
+    }
+    .glass.toast.show {
+      visibility: visible;
+      transition: opacity .22s ease, transform .4s var(--spring), visibility 0s;
+    }
+    @media (max-width: 759px) {
+      body.sheet-open:not(.compact-place) aside.map-controls,
+      body.search-open aside.map-controls {
+        visibility: hidden;
+        transition: opacity .3s ease, transform .4s var(--smooth), visibility 0s linear .3s;
+      }
+    }
+
+    /* =========================================================
+       MAP
+    ========================================================= */
+
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+
+      background: #e0e9ec;
+    }
+
+    [data-theme="dark"] #map {
+      background: #202936;
+    }
+
+    .maplibregl-canvas {
+      outline: none;
+    }
+
+    .maplibregl-ctrl-bottom-right {
+      right: calc(6px + var(--safe-right));
+      bottom: calc(var(--safe-bottom) + 2px);
+    }
+
+    .maplibregl-ctrl-attrib {
+      font-size: 9px;
+    }
+
+    .maplibregl-ctrl-attrib.maplibregl-compact {
+      background: rgba(255, 255, 255, .75);
+      border-radius: 12px;
+    }
+
+    .map-shade {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+
+      pointer-events: none;
+
+      background: linear-gradient(
+        to bottom,
+        rgba(46, 69, 94, .045),
+        transparent 14%,
+        transparent 80%,
+        rgba(30, 45, 66, .045)
+      );
+    }
+
+    /* =========================================================
+       SEARCH & BRAND
+    ========================================================= */
+
+    .top-area {
+      position: absolute;
+      z-index: 20;
+
+      top: var(--top);
+      left: calc(var(--gap) + var(--safe-left));
+
+      width: min(
+        440px,
+        calc(
+          100% - var(--gap) * 2 -
+          var(--safe-left) - var(--safe-right)
+        )
+      );
+
+      pointer-events: none;
+    }
+
+    .top-area > * {
+      pointer-events: auto;
+    }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+
+      min-height: 62px;
+      padding: 9px 10px 9px 13px;
+      gap: 10px;
+
+      border-radius: 32px;
+
+      transition:
+        border-radius .4s var(--smooth),
+        transform .4s var(--spring),
+        box-shadow .4s ease;
+    }
+
+    .search-bar:focus-within {
+      transform: scale(1.008);
+
+      box-shadow:
+        var(--glass-shadow),
+        0 0 0 2px rgba(0, 122, 255, .1);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      display: grid;
+      place-items: center;
+
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+
+      color: white;
+
+      background: linear-gradient(145deg, #55b7ff, #0866ed 85%);
+
+      box-shadow:
+        0 4px 10px rgba(0, 102, 230, .18),
+        inset 0 1px 1px rgba(255, 255, 255, .5);
+    }
+
+    .brand-icon svg {
+      width: 21px;
+      height: 21px;
+
+      fill: rgba(255, 255, 255, .16);
+    }
+
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+
+      text-align: left;
+      line-height: .98;
+      letter-spacing: -.5px;
+    }
+
+    .brand-copy strong {
+      font-size: 14px;
+      font-weight: 850;
+    }
+
+    .brand-copy small {
+      margin-top: 3px;
+
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+    }
+
+    .search-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--line);
+    }
+
+    .search-input {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      gap: 7px;
+    }
+
+    .search-input > svg {
+      width: 19px;
+      height: 19px;
+      color: var(--secondary);
+    }
+
+    .search-input input {
+      width: 100%;
+      height: 40px;
+      padding: 0;
+
+      outline: none;
+
+      font-size: 16px;
+      font-weight: 450;
+      letter-spacing: -.35px;
+    }
+
+    .search-input input:focus-visible {
+      outline: none;
+    }
+
+    .search-clear {
+      display: grid;
+      place-items: center;
+
+      width: 28px;
+      height: 36px;
+
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+
+    .search-clear svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .avatar {
+      display: grid;
+      place-items: center;
+
+      flex-shrink: 0;
+
+      width: 41px;
+      height: 41px;
+
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .58);
+
+      font-size: 16px;
+      font-weight: 650;
+
+      color: white;
+      background:
+        linear-gradient(150deg, #97aec9, #55708f);
+
+      background-position: center;
+      background-size: cover;
+
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .25),
+        0 2px 5px rgba(29, 43, 62, .1);
+
+      overflow: hidden;
+    }
+
+    .search-panel {
+      margin-top: 10px;
+      padding: 16px;
+
+      max-height: calc(
+        100dvh - var(--top) -
+        var(--sheet-bottom) - 90px
+      );
+
+      overflow: auto;
+      overscroll-behavior: contain;
+
+      border-radius: 28px;
+
+      animation: search-in .38s var(--spring);
+    }
+
+    @keyframes search-in {
+      from {
+        opacity: 0;
+        transform: translateY(-12px) scale(.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* =========================================================
+       MAP CONTROLS
+    ========================================================= */
+
+    .map-controls {
+      position: absolute;
+      z-index: 5;
+
+      top: calc(var(--top) + 80px);
+      right: calc(var(--gap) + var(--safe-right));
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+
+      transition:
+        opacity .3s ease,
+        transform .4s var(--smooth);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+
+      border-radius: 25px;
+
+      overflow: hidden;
+    }
+
+    .map-button {
+      display: grid;
+      place-items: center;
+
+      width: 52px;
+      height: 52px;
+
+      font-weight: 600;
+    }
+
+    .map-button:hover,
+    .icon-button:hover {
+      background: var(--surface-hover);
+    }
+
+    .map-button.active {
+      color: var(--accent);
+    }
+
+    .map-button.active svg {
+      fill: var(--accent-soft);
+    }
+
+    .map-button svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .control-divider {
+      width: 29px;
+      height: 1px;
+      background: var(--line);
+    }
+
+    #compassNeedle {
+      position: relative;
+
+      display: grid;
+      place-items: center;
+
+      width: 31px;
+      height: 31px;
+
+      border-radius: 50%;
+    }
+
+    #compassNeedle::before,
+    #compassNeedle::after {
+      content: "";
+
+      position: absolute;
+      left: 11px;
+
+      width: 0;
+      height: 0;
+
+      border-left: 4.5px solid transparent;
+      border-right: 4.5px solid transparent;
+    }
+
+    #compassNeedle::before {
+      top: 2px;
+      border-bottom: 14px solid #f04d56;
+    }
+
+    #compassNeedle::after {
+      bottom: 2px;
+      border-top: 14px solid var(--secondary);
+    }
+
+    /* =========================================================
+       BOTTOM NAVIGATION
+    ========================================================= */
+
+    .bottom-nav {
+      position: absolute;
+      z-index: 30;
+
+      bottom: var(--bottom);
+      left: 50%;
+
+      width: min(
+        410px,
+        calc(
+          100% - 36px -
+          var(--safe-left) - var(--safe-right)
+        )
+      );
+
+      height: var(--nav-height);
+
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: stretch;
+
+      padding: 6px;
+      border-radius: 38px;
+
+      transform: translateX(-50%);
+    }
+
+    .nav-indicator {
+      position: absolute;
+
+      top: 6px;
+      left: 6px;
+      bottom: 6px;
+
+      width: calc((100% - 12px) / 4);
+
+      border-radius: 31px;
+
+      background: var(--accent-soft);
+
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .23),
+        0 2px 6px rgba(0, 100, 225, .035);
+
+      pointer-events: none;
+
+      transition:
+        transform .55s var(--spring),
+        background .3s ease;
+    }
+
+    .nav-item {
+      position: relative;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+
+      min-width: 0;
+      gap: 4px;
+
+      border-radius: 30px;
+
+      font-size: 11px;
+      font-weight: 550;
+      letter-spacing: -.18px;
+
+      color: var(--secondary);
+    }
+
+    .nav-item svg {
+      width: 23px;
+      height: 23px;
+
+      transition: transform .4s var(--spring);
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .nav-item.active svg {
+      transform: scale(1.07);
+      stroke-width: 2.3;
+    }
+
+    /* =========================================================
+       SHEET
+    ========================================================= */
+
+    .sheet {
+      position: absolute;
+      z-index: 15;
+
+      left: calc(var(--gap) + var(--safe-left));
+      bottom: var(--sheet-bottom);
+
+      width: min(
+        440px,
+        calc(
+          100% - var(--gap) * 2 -
+          var(--safe-left) - var(--safe-right)
+        )
+      );
+
+      display: flex;
+      flex-direction: column;
+
+      max-height: calc(
+        100dvh - var(--top) -
+        var(--sheet-bottom) - 80px
+      );
+
+      border-radius: 32px;
+      overflow: hidden;
+
+      opacity: 0;
+      pointer-events: none;
+
+      transform: translateY(28px) scale(.975);
+
+      transition:
+        opacity .24s ease,
+        transform .45s var(--spring);
+    }
+
+    .sheet.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .sheet-grip {
+      flex-shrink: 0;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      height: 23px;
+
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .sheet-grip::before {
+      content: "";
+      width: 37px;
+      height: 4.5px;
+      border-radius: 10px;
+      background: var(--secondary);
+      opacity: .28;
+    }
+
+    .sheet-content {
+      min-height: 0;
+      padding: 0 19px 21px;
+
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sheet-content > .page {
+      animation: page-in .32s var(--smooth);
+    }
+
+    @keyframes page-in {
+      from {
+        opacity: .2;
+        transform: translateY(9px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+
+      margin-bottom: 17px;
+    }
+
+    .sheet-header > div {
+      min-width: 0;
+    }
+
+    .sheet-header h2 {
+      overflow-wrap: anywhere;
+    }
+
+    .subtitle {
+      margin-top: 5px;
+
+      color: var(--secondary);
+      font-size: 14px;
+
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .icon-button {
+      display: grid;
+      place-items: center;
+
+      flex-shrink: 0;
+
+      width: 36px;
+      height: 36px;
+
+      border-radius: 50%;
+
+      background: var(--surface-muted);
+      color: var(--secondary);
+    }
+
+    .icon-button svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .icon-button.selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .icon-button.selected svg {
+      fill: currentColor;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+
+      margin: 21px 2px 10px;
+
+      color: var(--secondary);
+
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .55px;
+      text-transform: uppercase;
+    }
+
+    .section-title:first-child {
+      margin-top: 0;
+    }
+
+    .text-button {
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 550;
+      text-transform: none;
+      letter-spacing: -.15px;
+    }
+
+    .danger {
+      color: var(--danger) !important;
+    }
+
+    .muted {
+      color: var(--secondary);
+    }
+
+    .small {
+      font-size: 13px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .grow {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .group {
+      border: 1px solid var(--line);
+      border-radius: 21px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .group > * + * {
+      border-top: 1px solid var(--line);
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      width: 100%;
+      min-height: 62px;
+      padding: 11px 13px;
+
+      text-align: left;
+    }
+
+    button.list-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .list-text {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .list-text strong {
+      display: block;
+
+      font-size: 15px;
+      line-height: 1.3;
+      font-weight: 600;
+
+      overflow-wrap: anywhere;
+    }
+
+    .list-text small {
+      display: block;
+      margin-top: 3px;
+
+      color: var(--secondary);
+      font-size: 12.5px;
+
+      overflow-wrap: anywhere;
+    }
+
+    .list-icon {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+
+      width: 39px;
+      height: 39px;
+
+      border-radius: 13px;
+
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .list-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .list-arrow {
+      width: 17px;
+      color: var(--tertiary);
+    }
+
+    .item-with-delete {
+      display: flex;
+      align-items: center;
+      padding-right: 10px;
+      gap: 4px;
+    }
+
+    .item-with-delete .list-item {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* =========================================================
+       ACTIONS & FORMS
+    ========================================================= */
+
+    .button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 16px;
+
+      border-radius: 17px;
+
+      background: var(--surface-muted);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .button svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .button.primary {
+      background: linear-gradient(150deg, #2595ff, #0872f5);
+      color: white;
+
+      box-shadow:
+        0 5px 13px rgba(0, 118, 255, .17),
+        inset 0 1px 1px rgba(255, 255, 255, .24);
+    }
+
+    .button.secondary {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .button.full {
+      width: 100%;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field > span {
+      margin-left: 3px;
+
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: center;
+
+      width: 100%;
+      min-height: 49px;
+
+      padding: 12px 14px;
+
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+    }
+
+    .input-box input {
+      width: 100%;
+    }
+
+    textarea.input-box {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    select.input-box {
+      appearance: auto;
+    }
+
+    option {
+      background: Canvas;
+      color: CanvasText;
+    }
+
+    .segmented {
+      display: flex;
+      gap: 4px;
+
+      padding: 4px;
+
+      border-radius: 17px;
+      background: var(--surface-muted);
+    }
+
+    .segment {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      gap: 6px;
+
+      min-width: 0;
+      min-height: 41px;
+      flex: 1;
+
+      border-radius: 13px;
+
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--secondary);
+    }
+
+    .segment svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .segment.active {
+      color: var(--accent);
+      background: var(--surface-hover);
+
+      box-shadow:
+        0 2px 7px rgba(31, 47, 68, .085),
+        inset 0 1px 1px rgba(255, 255, 255, .2);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .category {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+
+      min-height: 79px;
+      border-radius: 18px;
+
+      font-size: 12px;
+      font-weight: 550;
+    }
+
+    .category-icon {
+      display: grid;
+      place-items: center;
+
+      width: 38px;
+      height: 38px;
+
+      border-radius: 50%;
+
+      background: var(--category);
+      color: white;
+    }
+
+    .category-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+
+      padding: 30px 14px;
+      gap: 10px;
+
+      color: var(--secondary);
+      text-align: center;
+    }
+
+    .empty-state > svg {
+      width: 39px;
+      height: 39px;
+      color: var(--tertiary);
+      stroke-width: 1.6;
+    }
+
+    .empty-state strong {
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    .empty-state p {
+      max-width: 280px;
+      font-size: 14px;
+    }
+
+    .coordinates {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      padding: 12px;
+      margin-bottom: 14px;
+
+      border-radius: 15px;
+      background: var(--surface-muted);
+
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+
+      color: var(--secondary);
+    }
+
+    .coordinates svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .place-actions {
+      display: grid;
+      grid-template-columns: 1fr 52px 52px;
+      gap: 9px;
+    }
+
+    .place-actions .button {
+      min-height: 52px;
+      padding: 10px;
+    }
+
+    .place-actions .button.saved {
+      background: rgba(255, 64, 97, .12);
+      color: #f24869;
+    }
+
+    .button.saved svg {
+      fill: currentColor;
+    }
+
+    .place-note {
+      margin-top: 12px;
+      padding: 12px;
+
+      border-radius: 16px;
+
+      background: var(--surface-muted);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    /* =========================================================
+       ROUTES
+    ========================================================= */
+
+    .route-endpoint {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      min-height: 54px;
+      width: 100%;
+      padding: 10px 13px;
+
+      text-align: left;
+    }
+
+    .route-dot {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+
+      border: 3px solid var(--accent);
+      border-radius: 50%;
+    }
+
+    .route-dot.end {
+      border-color: #ff545d;
+    }
+
+    .route-meta {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+
+      gap: 6px;
+
+      margin-top: 15px;
+      margin-bottom: 13px;
+    }
+
+    .route-meta strong {
+      font-size: 29px;
+      line-height: 1.15;
+      letter-spacing: -1.1px;
+    }
+
+    .route-meta span {
+      color: var(--secondary);
+      font-size: 15px;
+    }
+
+    .route-choice {
+      flex: 1;
+      min-width: 0;
+
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+
+      text-align: left;
+
+      background: var(--surface);
+    }
+
+    .route-choice.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .route-choice strong,
+    .route-choice small {
+      display: block;
+    }
+
+    .route-choice strong {
+      font-size: 14px;
+    }
+
+    .route-choice small {
+      margin-top: 3px;
+      font-size: 12px;
+    }
+
+    .route-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      padding: 12px;
+    }
+
+    .route-step > svg {
+      color: var(--accent);
+    }
+
+    .route-step strong {
+      display: block;
+      font-weight: 550;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .route-step small {
+      color: var(--secondary);
+    }
+
+    .navigation-instruction {
+      padding: 15px;
+
+      background: var(--accent-soft);
+      border-radius: 20px;
+
+      color: var(--accent);
+    }
+
+    .navigation-instruction strong {
+      display: block;
+
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -.6px;
+    }
+
+    /* =========================================================
+       PROFILE
+    ========================================================= */
+
+    .profile-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+
+      margin-bottom: 19px;
+    }
+
+    .avatar.large {
+      width: 74px;
+      height: 74px;
+
+      font-size: 28px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+
+      width: 47px;
+      height: 28px;
+
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+
+      border-radius: 18px;
+      background: var(--surface-muted);
+      border: 1px solid var(--line);
+
+      cursor: pointer;
+      transition: background .25s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+
+      position: absolute;
+      top: 2px;
+      left: 2px;
+
+      width: 22px;
+      height: 22px;
+
+      border-radius: 50%;
+      background: #fff;
+
+      box-shadow: 0 2px 5px rgba(0, 0, 0, .19);
+
+      transition: transform .32s var(--spring);
+    }
+
+    .switch input:checked + .switch-track {
+      background: #34c77b;
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(19px);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 3px solid var(--accent);
+    }
+
+    /* =========================================================
+       MARKERS
+    ========================================================= */
+
+    .user-marker {
+      width: 22px;
+      height: 22px;
+      position: relative;
+    }
+
+    .user-marker::before {
+      content: "";
+
+      position: absolute;
+      inset: -12px;
+
+      background: rgba(0, 122, 255, .18);
+      border-radius: 50%;
+
+      animation: user-pulse 2.6s ease-out infinite;
+    }
+
+    .user-marker::after {
+      content: "";
+
+      position: absolute;
+      inset: 0;
+
+      border-radius: 50%;
+      border: 3px solid white;
+
+      background: #087eff;
+
+      box-shadow:
+        0 2px 7px rgba(0, 77, 177, .38),
+        0 0 0 1px rgba(0, 122, 255, .15);
+    }
+
+    @keyframes user-pulse {
+      0% {
+        transform: scale(.55);
+        opacity: .95;
+      }
+      100% {
+        transform: scale(1.75);
+        opacity: 0;
+      }
+    }
+
+    .place-marker {
+      width: 38px;
+      height: 48px;
+
+      pointer-events: none;
+
+      filter: drop-shadow(0 5px 6px rgba(56, 40, 56, .21));
+    }
+
+    .place-marker-inner {
+      display: grid;
+      place-items: center;
+
+      width: 38px;
+      height: 38px;
+
+      background: linear-gradient(145deg, #ff747b, #ee354f);
+
+      border: 3px solid white;
+      border-radius: 50% 50% 50% 8px;
+
+      transform: rotate(-45deg);
+
+      animation: pin-in .55s var(--spring);
+    }
+
+    .place-marker-inner::after {
+      content: "";
+
+      width: 11px;
+      height: 11px;
+
+      border-radius: 50%;
+      background: white;
+    }
+
+    @keyframes pin-in {
+      from {
+        transform: translate(12px, -12px) rotate(-45deg) scale(.5);
+        opacity: 0;
+      }
+      to {
+        transform: rotate(-45deg) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .start-marker {
+      width: 19px;
+      height: 19px;
+
+      background: #137fff;
+      border: 3px solid white;
+      border-radius: 50%;
+
+      box-shadow: 0 2px 5px rgba(0, 0, 0, .24);
+    }
+
+    /* =========================================================
+       FEEDBACK
+    ========================================================= */
+
+    .toast {
+      position: absolute;
+      z-index: 80;
+
+      left: 50%;
+      bottom: calc(var(--sheet-bottom) + 12px);
+
+      width: max-content;
+      max-width: calc(100% - 44px);
+      padding: 13px 19px;
+
+      border-radius: 24px;
+
+      opacity: 0;
+      pointer-events: none;
+
+      transform: translate(-50%, 12px) scale(.97);
+
+      transition:
+        opacity .22s ease,
+        transform .4s var(--spring);
+
+      text-align: center;
+      font-size: 14px;
+      font-weight: 550;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .network-banner {
+      position: absolute;
+      z-index: 50;
+
+      top: calc(var(--top) + 74px);
+      left: 50%;
+
+      transform: translateX(-50%);
+
+      max-width: calc(100% - 40px);
+
+      padding: 10px 16px;
+      border-radius: 20px;
+
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .pick-banner {
+      position: absolute;
+      z-index: 18;
+
+      left: 50%;
+      bottom: var(--sheet-bottom);
+
+      display: flex;
+      align-items: center;
+      gap: 15px;
+
+      width: max-content;
+      max-width: calc(100% - 40px);
+
+      padding: 12px 16px;
+      border-radius: 24px;
+
+      transform: translateX(-50%);
+    }
+
+    .loader {
+      display: inline-block;
+
+      width: 19px;
+      height: 19px;
+
+      border: 2px solid var(--accent-soft);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      gap: 11px;
+      padding: 25px 12px;
+
+      color: var(--secondary);
+    }
+
+    #fatal {
+      position: absolute;
+      z-index: 100;
+      inset: 0;
+
+      display: grid;
+      place-items: center;
+      padding: 24px;
+
+      background: #e7eef5;
+      color: #182232;
+    }
+
+    #fatal > div {
+      width: min(100%, 380px);
+      padding: 25px;
+      border-radius: 30px;
+    }
+
+    #fatal button {
+      margin-top: 18px;
+    }
+
+    /* =========================================================
+       DESKTOP
+    ========================================================= */
+
+    @media (min-width: 760px) {
+      :root {
+        --gap: 24px;
+        --top: calc(var(--safe-top) + 24px);
+        --bottom: calc(var(--safe-bottom) + 24px);
+      }
+
+      .map-controls {
+        top: var(--top);
+      }
+
+      .sheet {
+        bottom: var(--bottom);
+
+        max-height: calc(
+          100dvh - var(--top) -
+          var(--bottom) - 80px
+        );
+      }
+
+      .bottom-nav {
+        width: 390px;
+      }
+
+      .search-panel {
+        max-height: calc(100dvh - var(--top) - 120px);
+      }
+
+      .toast {
+        bottom: calc(var(--bottom) + 92px);
+      }
+    }
+
+    @media (min-width: 760px) and (max-width: 1340px) {
+      .bottom-nav {
+        left: calc(100% - 24px - var(--safe-right));
+        transform: translateX(-100%);
+        width: min(370px, calc(100% - 500px));
+      }
+
+      .nav-item {
+        font-size: 10px;
+      }
+    }
+
+    /* =========================================================
+       MOBILE
+    ========================================================= */
+
+    @media (max-width: 759px) {
+      .sheet {
+        left: calc(12px + var(--safe-left));
+
+        width: calc(
+          100% - 24px -
+          var(--safe-left) - var(--safe-right)
+        );
+      }
+
+      .bottom-nav {
+        max-width: 430px;
+      }
+
+      body.sheet-open .map-controls {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(14px);
+      }
+
+      body.search-open .map-controls {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(14px);
+      }
+
+      body.compact-place .map-controls {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+      }
+
+      body.compact-place .zoom-group {
+        display: none;
+      }
+
+      .sheet-content {
+        padding: 0 17px 19px;
+      }
+
+      .sheet-header h2 {
+        font-size: 24px;
+      }
+
+      body.keyboard-open .bottom-nav {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      body.keyboard-open .sheet {
+        bottom: 10px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      :root {
+        --gap: 12px;
+        --nav-height: 70px;
+      }
+
+      .brand-copy {
+        display: none;
+      }
+
+      .search-bar {
+        gap: 8px;
+      }
+
+      .map-button {
+        width: 47px;
+        height: 47px;
+      }
+
+      .category-grid {
+        gap: 5px;
+      }
+
+      .category {
+        font-size: 11px;
+      }
+
+      .nav-item {
+        font-size: 10px;
+      }
+
+      .segment {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 650px) {
+      .map-controls {
+        gap: 8px;
+      }
+
+      .map-button {
+        width: 46px;
+        height: 46px;
+      }
+
+      .zoom-group {
+        display: none;
+      }
+
+      body.compact-place .map-controls {
+        display: none;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) {
+      :root {
+        --gap: 12px;
+        --top: calc(var(--safe-top) + 10px);
+        --bottom: calc(var(--safe-bottom) + 10px);
+        --nav-height: 62px;
+      }
+
+      .top-area,
+      .sheet {
+        width: min(390px, 55%);
+      }
+
+      .sheet {
+        bottom: var(--bottom);
+
+        max-height: calc(
+          100dvh - var(--top) - var(--bottom) - 70px
+        );
+      }
+
+      .bottom-nav {
+        right: calc(12px + var(--safe-right));
+        left: auto;
+
+        transform: none;
+
+        width: min(340px, 40%);
+      }
+
+      .map-controls {
+        top: var(--top);
+      }
+
+      .nav-item {
+        font-size: 10px;
+      }
+
+      .nav-item svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Liquid Glass displacement map: procedural noise, no external image request -->
+  <svg aria-hidden="true" focusable="false" width="0" height="0"
+       style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+    <filter id="displacementFilter" x="-12%" y="-12%" width="124%" height="124%"
+            color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.045"
+                    numOctaves="2" seed="8" result="noiseMap"/>
+      <feDisplacementMap in="SourceGraphic" in2="noiseMap" scale="24"
+                         xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <!-- MAP -->
+
+  <div id="map" aria-label="Интерактивная карта"></div>
+  <div class="map-shade"></div>
+
+  <!-- SEARCH -->
+
+  <header class="top-area">
+    <form
+      class="search-bar glass glass-search"
+      id="searchForm"
+      role="search"
+    >
+      <button
+        type="button"
+        class="brand"
+        data-action="home"
+        aria-label="SYFS MAP — показать карту"
+      >
+        <span class="brand-icon">
+          <i data-lucide="navigation"></i>
+        </span>
+
+        <span class="brand-copy">
+          <strong>SYFS</strong>
+          <small>MAP</small>
+        </span>
+      </button>
+
+      <span class="search-divider"></span>
+
+      <div class="search-input">
+        <i data-lucide="search"></i>
+
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Поиск на карте"
+          aria-label="Поиск мест и адресов"
+          autocomplete="off"
+          enterkeyhint="search"
+          spellcheck="false"
+          maxlength="180"
+        >
+      </div>
+
+      <button
+        type="button"
+        id="clearSearch"
+        class="search-clear"
+        data-action="clearSearch"
+        aria-label="Очистить поиск"
+        hidden
+      >
+        <i data-lucide="circle-x"></i>
+      </button>
+
+      <button
+        type="button"
+        class="avatar"
+        id="topAvatar"
+        data-action="profile"
+        aria-label="Профиль"
+      >S</button>
+    </form>
+
+    <section
+      id="searchPanel"
+      class="search-panel glass glass-primary"
+      aria-label="Результаты поиска"
+      hidden
+    ></section>
+  </header>
+
+  <!-- MAP CONTROLS -->
+
+  <aside class="map-controls" aria-label="Управление картой">
+    <div class="control-group glass glass-floating">
+      <button
+        class="map-button"
+        data-action="layers"
+        aria-label="Слои карты"
+        title="Слои карты"
+      >
+        <i data-lucide="layers-3"></i>
+      </button>
+    </div>
+
+    <div class="control-group glass glass-floating">
+      <button
+        class="map-button"
+        id="locationButton"
+        data-action="locate"
+        aria-label="Моё местоположение"
+        title="Моё местоположение"
+      >
+        <i data-lucide="locate-fixed"></i>
+      </button>
+
+      <div class="control-divider"></div>
+
+      <button
+        class="map-button"
+        data-action="compass"
+        aria-label="Ориентировать на север"
+        title="Ориентировать на север"
+      >
+        <span id="compassNeedle"></span>
+      </button>
+    </div>
+
+    <div class="control-group zoom-group glass glass-floating">
+      <button
+        class="map-button"
+        data-action="zoomIn"
+        aria-label="Приблизить"
+      >
+        <i data-lucide="plus"></i>
+      </button>
+
+      <div class="control-divider"></div>
+
+      <button
+        class="map-button"
+        data-action="zoomOut"
+        aria-label="Отдалить"
+      >
+        <i data-lucide="minus"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- BOTTOM SHEET -->
+
+  <section
+    class="sheet glass glass-sheet"
+    id="sheet"
+    aria-label="Информационная панель"
+    aria-hidden="true"
+    inert
+  >
+    <div id="sheetGrip" class="sheet-grip"></div>
+    <div id="sheetContent" class="sheet-content"></div>
+  </section>
+
+  <!-- ROUTE POINT PICKER -->
+
+  <div
+    id="pickBanner"
+    class="pick-banner glass glass-floating"
+    hidden
+  >
+    <span id="pickLabel"></span>
+    <button class="text-button" data-action="cancelPick">Отмена</button>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+
+  <nav
+    class="bottom-nav glass glass-navigation"
+    aria-label="Основная навигация"
+  >
+    <div class="nav-indicator" id="navIndicator"></div>
+
+    <button
+      class="nav-item active"
+      data-action="home"
+      data-tab="0"
+      aria-current="page"
+    >
+      <i data-lucide="map"></i>
+      <span>Карта</span>
+    </button>
+
+    <button class="nav-item" data-action="recent" data-tab="1">
+      <i data-lucide="history"></i>
+      <span>Недавние</span>
+    </button>
+
+    <button class="nav-item" data-action="favorites" data-tab="2">
+      <i data-lucide="heart"></i>
+      <span>Избранное</span>
+    </button>
+
+    <button class="nav-item" data-action="profile" data-tab="3">
+      <i data-lucide="user-round"></i>
+      <span>Профиль</span>
+    </button>
+  </nav>
+
+  <!-- FEEDBACK -->
+
+  <div
+    id="toast"
+    class="toast glass glass-floating"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <div
+    id="networkBanner"
+    class="network-banner glass glass-floating"
+    hidden
+  >
+    Нет подключения к интернету
+  </div>
+
+  <div id="fatal" hidden>
+    <div class="glass glass-primary">
+      <h2>Не удалось открыть карту</h2>
+      <p class="subtitle" id="fatalText"></p>
+
+      <button
+        class="button primary full"
+        onclick="location.reload()"
+      >
+        Повторить
+      </button>
+    </div>
+  </div>
+
+  <input
+    id="avatarFile"
+    type="file"
+    accept="image/png,image/jpeg,image/webp"
+    hidden
+  >
+
+  <script>
+    "use strict";
+
+    /* =========================================================
+       APPLICATION CONFIGURATION
+    ========================================================= */
+
+    const CONFIG = {
+      storageKey: "syfs.map.v2",
+
+      photon: "https://photon.komoot.io",
+      nominatim: "https://nominatim.openstreetmap.org",
+
+      routers: {
+        car: "https://routing.openstreetmap.de/routed-car/route/v1/driving",
+        foot: "https://routing.openstreetmap.de/routed-foot/route/v1/driving",
+        bike: "https://routing.openstreetmap.de/routed-bike/route/v1/driving"
+      },
+
+      styles: {
+        standard:
+          "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+
+        minimal:
+          "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+
+        dark:
+          "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+      },
+
+      defaultCenter: [37.6176, 55.7558],
+      defaultZoom: 12.7,
+
+      searchDelay: 550,
+      apiTimeout: 15000,
+
+      maxHistory: 50,
+      rerouteInterval: 20000
+    };
+
+    const $ = selector => document.querySelector(selector);
+
+    const $$ = selector =>
+      Array.from(document.querySelectorAll(selector));
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    const systemDark = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
+
+    const escapeHTML = value =>
+      String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+
+    const icon = name =>
+      `<i data-lucide="${escapeHTML(name)}"></i>`;
+
+    const uid = () =>
+      window.crypto?.randomUUID?.() ||
+      `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    const duration = value =>
+      reduceMotion.matches ? 0 : value;
+
+    const clamp = (value, min, max) =>
+      Math.min(max, Math.max(min, value));
+
+    function renderIcons() {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    /* =========================================================
+       PERSISTENT STATE
+    ========================================================= */
+
+    const defaults = {
+      version: 2,
+
+      profile: {
+        name: "Пользователь",
+        nickname: "",
+        avatar: ""
+      },
+
+      settings: {
+        theme: "auto",
+        layer: "standard",
+        geolocation: true,
+        history: true,
+        rememberMap: true,
+        glassMode: weakDevice() ? "flat" : "lightweight"
+      },
+
+      favorites: [],
+      collections: [],
+      recentPlaces: [],
+      recentQueries: [],
+      recentRoutes: [],
+
+      camera: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(CONFIG.storageKey);
+
+        if (!raw) {
+          return structuredClone(defaults);
+        }
+
+        const saved = JSON.parse(raw);
+
+        const result = {
+          ...structuredClone(defaults),
+          ...saved,
+
+          profile: {
+            ...defaults.profile,
+            ...saved.profile
+          },
+
+          settings: {
+            ...defaults.settings,
+            ...saved.settings
+          }
+        };
+
+        for (const key of [
+          "favorites",
+          "collections",
+          "recentPlaces",
+          "recentQueries",
+          "recentRoutes"
+        ]) {
+          if (!Array.isArray(result[key])) {
+            result[key] = [];
+          }
+        }
+
+        return result;
+      } catch {
+        return structuredClone(defaults);
+      }
+    }
+
+    const db = loadState();
+
+    function persist() {
+      try {
+        localStorage.setItem(
+          CONFIG.storageKey,
+          JSON.stringify(db)
+        );
+        return true;
+      } catch {
+        toast("Не удалось сохранить данные. Проверьте хранилище браузера.");
+        return false;
+      }
+    }
+
+    function weakDevice() {
+      const mem = navigator.deviceMemory;
+
+      return Boolean(
+        (mem && (mem <= 4 || navigator.hardwareConcurrency <= 4)) ||
+        matchMedia("(prefers-reduced-transparency: reduce)").matches ||
+        navigator.connection?.saveData
+      );
+    }
+
+    function applyGlassMode() {
+      const mode = ["real", "flat"].includes(db.settings.glassMode)
+        ? db.settings.glassMode
+        : "lightweight";
+
+      document.documentElement.dataset.glass = mode;
+
+      const dpr = window.devicePixelRatio || 1;
+
+      state.map?.setPixelRatio?.(
+        mode === "flat" ? Math.min(dpr, 1.5) : dpr
+      );
+    }
+
+    const state = {
+      map: null,
+      selected: null,
+
+      user: null,
+      userMarker: null,
+      placeMarker: null,
+      startMarker: null,
+
+      watchId: null,
+      following: false,
+
+      currentPage: null,
+      activeTab: 0,
+
+      searchResults: [],
+      searchTimer: null,
+      searchController: null,
+      searchVersion: 0,
+
+      searchTarget: null,
+      picking: null,
+
+      route: null,
+      routeController: null,
+      routeVersion: 0,
+
+      reverseController: null,
+      selectionVersion: 0,
+
+      historyTab: "places",
+      collectionFilter: "all",
+
+      toastTimer: null,
+      cameraTimer: null,
+      lastMapError: 0,
+
+      lastReroute: 0,
+      deviationCount: 0,
+
+      avatarDraft: null,
+      lastStyle: null,
+      markerAnimation: null
+    };
+
+    /* =========================================================
+       COMMON UI
+    ========================================================= */
+
+    function toast(message, timeout = 3200) {
+      const element = $("#toast");
+
+      element.textContent = message;
+      element.classList.add("show");
+
+      clearTimeout(state.toastTimer);
+
+      state.toastTimer = setTimeout(() => {
+        element.classList.remove("show");
+      }, timeout);
+    }
+
+    function fatal(message) {
+      $("#fatalText").textContent = message;
+      $("#fatal").hidden = false;
+    }
+
+    function setTab(index) {
+      state.activeTab = Number(index);
+
+      $("#navIndicator").style.transform =
+        `translateX(${index * 100}%)`;
+
+      $$(".nav-item").forEach(button => {
+        const selected = Number(button.dataset.tab) === Number(index);
+
+        button.classList.toggle("active", selected);
+
+        if (selected) {
+          button.setAttribute("aria-current", "page");
+        } else {
+          button.removeAttribute("aria-current");
+        }
+      });
+    }
+
+    function header(title, subtitle = "") {
+      return `
+        <div class="sheet-header">
+          <div>
+            <h2>${escapeHTML(title)}</h2>
+            ${subtitle
+              ? `<p class="subtitle">${escapeHTML(subtitle)}</p>`
+              : ""}
+          </div>
+
+          <button
+            class="icon-button"
+            data-action="closeSheet"
+            aria-label="Закрыть"
+          >
+            ${icon("x")}
+          </button>
+        </div>
+      `;
+    }
+
+    function emptyState(iconName, title, description) {
+      return `
+        <div class="empty-state">
+          ${icon(iconName)}
+          <strong>${escapeHTML(title)}</strong>
+          <p>${escapeHTML(description)}</p>
+        </div>
+      `;
+    }
+
+    function loading(message = "Загрузка…") {
+      return `
+        <div class="loading-row">
+          <span class="loader"></span>
+          <span>${escapeHTML(message)}</span>
+        </div>
+      `;
+    }
+
+    function section(title, action = "") {
+      return `
+        <div class="section-title">
+          <span>${escapeHTML(title)}</span>
+          ${action}
+        </div>
+      `;
+    }
+
+    function showSheet(page, content, tab = 0) {
+      closeSearch();
+
+      state.currentPage = page;
+
+      const sheet = $("#sheet");
+      const contentElement = $("#sheetContent");
+
+      const previousHeight = sheet.classList.contains("open")
+        ? sheet.getBoundingClientRect().height
+        : 0;
+
+      contentElement.innerHTML = `<div class="page">${content}</div>`;
+      contentElement.scrollTop = 0;
+
+      sheet.inert = false;
+      sheet.setAttribute("aria-hidden", "false");
+      sheet.classList.add("open");
+
+      document.body.classList.add("sheet-open");
+
+      document.body.classList.toggle(
+        "compact-place",
+        page === "place"
+      );
+
+      setTab(tab);
+      renderIcons();
+
+      if (previousHeight && !reduceMotion.matches &&
+          document.documentElement.dataset.glass !== "flat") {
+        const newHeight = sheet.getBoundingClientRect().height;
+
+        if (Math.abs(newHeight - previousHeight) > 8) {
+          sheet.animate(
+            [
+              { height: `${previousHeight}px` },
+              { height: `${newHeight}px` }
+            ],
+            {
+              duration: 300,
+              easing: "cubic-bezier(.22,1,.36,1)"
+            }
+          );
+        }
+      }
+    }
+
+    function hideSheet() {
+      const sheet = $("#sheet");
+
+      state.currentPage = null;
+
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
+      sheet.inert = true;
+
+      document.body.classList.remove(
+        "sheet-open",
+        "compact-place"
+      );
+
+      setTab(0);
+    }
+
+    function closeSheet() {
+      const page = state.currentPage;
+
+      if (page === "editFavorite" && state.selected) {
+        showPlaceCard();
+        return;
+      }
+
+      if (["layers", "privacy", "about", "editProfile"].includes(page)
+          && state.activeTab === 3) {
+        showProfile();
+        return;
+      }
+
+      if (page === "route" && state.route?.navigating) {
+        hideSheet();
+        toast("Навигация продолжается. Нажмите на геолокацию для возврата.");
+        return;
+      }
+
+      if (page === "route") {
+        clearRoute();
+      }
+
+      if (page === "place") {
+        clearSelection();
+      }
+
+      hideSheet();
+    }
+
+    function goHome() {
+      closeSearch();
+      cancelPicking(false);
+
+      if (!state.route?.navigating) {
+        clearRoute();
+        clearSelection();
+      }
+
+      hideSheet();
+
+      if (state.route?.navigating) {
+        showRoutePanel();
+      }
+    }
+
+    function formatDistance(meters) {
+      if (!Number.isFinite(meters)) return "—";
+
+      if (meters < 1000) {
+        return `${Math.round(meters)} м`;
+      }
+
+      return `${(meters / 1000).toLocaleString("ru-RU", {
+        maximumFractionDigits: 1
+      })} км`;
+    }
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "—";
+
+      const minutes = Math.max(1, Math.round(seconds / 60));
+      const hours = Math.floor(minutes / 60);
+
+      return hours
+        ? `${hours} ч ${minutes % 60} мин`
+        : `${minutes} мин`;
+    }
+
+    function formatDate(time) {
+      if (!time) return "";
+
+      return new Date(time).toLocaleString("ru-RU", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function coordsText(coords) {
+      return `${coords[1].toFixed(6)}, ${coords[0].toFixed(6)}`;
+    }
+
+    function isCoords(coords) {
+      return Array.isArray(coords) &&
+        coords.length === 2 &&
+        coords.every(Number.isFinite) &&
+        Math.abs(coords[0]) <= 180 &&
+        Math.abs(coords[1]) <= 90;
+    }
+
+    function distanceBetween(a, b) {
+      const rad = Math.PI / 180;
+      const lat1 = a[1] * rad;
+      const lat2 = b[1] * rad;
+
+      const dLat = (b[1] - a[1]) * rad;
+      const dLon = (b[0] - a[0]) * rad;
+
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1) *
+        Math.cos(lat2) *
+        Math.sin(dLon / 2) ** 2;
+
+      return 6371000 * 2 * Math.atan2(
+        Math.sqrt(h),
+        Math.sqrt(Math.max(0, 1 - h))
+      );
+    }
+
+    function placeKey(place) {
+      return place.coords.map(value => value.toFixed(5)).join(",");
+    }
+
+    function dedupeHistory(list, entry, getKey) {
+      const key = getKey(entry);
+
+      return [
+        entry,
+        ...list.filter(item => getKey(item) !== key)
+      ].slice(0, CONFIG.maxHistory);
+    }
+
+    /* =========================================================
+       THEME & MAP STYLE
+    ========================================================= */
+
+    function darkTheme() {
+      return db.settings.theme === "dark" ||
+        (
+          db.settings.theme === "auto" &&
+          systemDark.matches
+        );
+    }
+
+    function selectedStyle() {
+      if (db.settings.layer === "dark") {
+        return CONFIG.styles.dark;
+      }
+
+      if (darkTheme()) {
+        return CONFIG.styles.dark;
+      }
+
+      return CONFIG.styles[db.settings.layer] ||
+        CONFIG.styles.standard;
+    }
+
+    function applyTheme(reloadMap = true) {
+      const dark = darkTheme();
+
+      document.documentElement.dataset.theme =
+        dark ? "dark" : "light";
+
+      $('meta[name="theme-color"]').content =
+        dark ? "#1c2532" : "#e8edf3";
+
+      if (reloadMap && state.map) {
+        const style = selectedStyle();
+
+        if (style !== state.lastStyle) {
+          state.lastStyle = style;
+
+          try {
+            state.map.setStyle(style);
+          } catch {
+            toast("Не удалось переключить стиль карты.");
+          }
+        }
+      }
+    }
+
+    systemDark.addEventListener?.("change", () => {
+      if (db.settings.theme === "auto") {
+        applyTheme();
+      }
+    });
+
+    function showLayers() {
+      const options = [
+        {
+          id: "standard",
+          title: "Стандартная",
+          description: "Цветная карта, дороги и городские объекты",
+          icon: "map"
+        },
+        {
+          id: "minimal",
+          title: "Минималистичная",
+          description: "Спокойная картография с минимумом деталей",
+          icon: "layers-2"
+        },
+        {
+          id: "dark",
+          title: "Тёмная карта",
+          description: "Тёмная картография независимо от темы",
+          icon: "moon"
+        }
+      ];
+
+      showSheet("layers", `
+        ${header("Слои карты")}
+
+        <div class="group">
+          ${options.map(option => `
+            <button
+              class="list-item"
+              data-action="setLayer"
+              data-id="${option.id}"
+            >
+              <span class="list-icon">${icon(option.icon)}</span>
+
+              <span class="list-text">
+                <strong>${option.title}</strong>
+                <small>${option.description}</small>
+              </span>
+
+              ${db.settings.layer === option.id
+                ? `<span style="color:var(--accent)">${icon("check")}</span>`
+                : ""}
+            </button>
+          `).join("")}
+        </div>
+
+        ${section("Вид карты")}
+
+        <div class="row">
+          <button class="button grow" data-action="flatMap">
+            ${icon("map")} 2D
+          </button>
+
+          <button class="button grow secondary" data-action="tiltMap">
+            ${icon("box")} Наклон
+          </button>
+        </div>
+
+        <p class="subtitle">
+          В тёмной теме стандартная и минималистичная карты
+          автоматически используют ночную палитру.
+        </p>
+      `, state.activeTab);
+    }
+
+    /* =========================================================
+       MAP ENGINE
+    ========================================================= */
+
+    function initMap() {
+      if (!window.maplibregl) {
+        fatal(
+          "Не удалось загрузить MapLibre. Проверьте интернет и доступ к CDN."
+        );
+        return;
+      }
+
+      const camera = db.settings.rememberMap ? db.camera : null;
+
+      state.lastStyle = selectedStyle();
+
+      try {
+        state.map = new maplibregl.Map({
+          container: "map",
+          style: state.lastStyle,
+
+          center: isCoords(camera?.center)
+            ? camera.center
+            : CONFIG.defaultCenter,
+
+          zoom: Number.isFinite(camera?.zoom)
+            ? clamp(camera.zoom, 2, 20)
+            : CONFIG.defaultZoom,
+
+          bearing: Number.isFinite(camera?.bearing)
+            ? camera.bearing
+            : 0,
+
+          pitch: Number.isFinite(camera?.pitch)
+            ? clamp(camera.pitch, 0, 60)
+            : 0,
+
+          minZoom: 2,
+          maxZoom: 20,
+          maxPitch: 65,
+
+          attributionControl: false,
+          cooperativeGestures: false,
+          fadeDuration: duration(250)
+        });
+      } catch (error) {
+        fatal(
+          "Браузер не смог создать карту WebGL. " +
+          "Обновите браузер или включите аппаратное ускорение."
+        );
+        return;
+      }
+
+      const map = state.map;
+
+      applyGlassMode();
+
+      /* Если карта заметно тормозит при движении — переключаемся на «Быстрое» */
+      {
+        let raf = 0;
+        let last = 0;
+        let frames = 0;
+        let slow = 0;
+        let badMoves = 0;
+
+        const tick = time => {
+          if (last) {
+            const dt = time - last;
+
+            if (dt < 250) {
+              frames++;
+              if (dt > 34) slow++;
+            }
+          }
+
+          last = time;
+          raf = requestAnimationFrame(tick);
+        };
+
+        map.on("movestart", () => {
+          if (db.settings.glassMode !== "lightweight") return;
+          if (document.visibilityState !== "visible") return;
+
+          cancelAnimationFrame(raf);
+          last = 0;
+          frames = 0;
+          slow = 0;
+          raf = requestAnimationFrame(tick);
+        });
+
+        map.on("moveend", () => {
+          cancelAnimationFrame(raf);
+
+          if (db.settings.glassMode !== "lightweight") return;
+
+          if (frames >= 20 && slow / frames > .5) {
+            badMoves++;
+          }
+
+          frames = 0;
+          slow = 0;
+
+          if (badMoves >= 2) {
+            badMoves = 0;
+            db.settings.glassMode = "flat";
+            persist();
+            applyGlassMode();
+            toast("Включён быстрый режим стекла для плавной работы.", 4500);
+          }
+        });
+      }
+
+      map.addControl(
+        new maplibregl.AttributionControl({
+          compact: true,
+          customAttribution:
+            '© <a href="https://www.openstreetmap.org/copyright" ' +
+            'target="_blank" rel="noopener">OpenStreetMap</a> ' +
+            '© <a href="https://carto.com/attributions" ' +
+            'target="_blank" rel="noopener">CARTO</a>'
+        }),
+        "bottom-right"
+      );
+
+      map.on("style.load", () => {
+        initializeRouteLayers();
+        paintRoutes();
+      });
+
+      map.on("rotate", () => {
+        $("#compassNeedle").style.transform =
+          `rotate(${-map.getBearing()}deg)`;
+      });
+
+      map.on("dragstart", () => {
+        state.following = false;
+        updateLocationButton();
+      });
+
+      map.on("moveend", () => {
+        if (!db.settings.rememberMap) return;
+
+        clearTimeout(state.cameraTimer);
+
+        state.cameraTimer = setTimeout(() => {
+          if (!db.settings.rememberMap) return;
+
+          db.camera = {
+            center: map.getCenter().toArray(),
+            zoom: map.getZoom(),
+            bearing: map.getBearing(),
+            pitch: map.getPitch()
+          };
+
+          persist();
+        }, 600);
+      });
+
+      map.on("error", () => {
+        const now = Date.now();
+
+        if (now - state.lastMapError < 18000) return;
+
+        state.lastMapError = now;
+
+        if (navigator.onLine) {
+          toast(
+            "Часть картографических данных недоступна. Проверьте подключение."
+          );
+        }
+      });
+
+      map.on("click", event => {
+        if (!$("#searchPanel").hidden) {
+          closeSearch();
+          return;
+        }
+
+        const coords = event.lngLat.toArray();
+
+        if (state.picking) {
+          setRouteEndpoint(
+            state.picking,
+            {
+              name: "Точка на карте",
+              address: coordsText(coords),
+              coords
+            }
+          );
+
+          cancelPicking(false);
+          showRoutePanel();
+          return;
+        }
+
+        if (state.route?.navigating) {
+          return;
+        }
+
+        if (state.currentPage && state.currentPage !== "place") {
+          closeSheet();
+          return;
+        }
+
+        selectMapPoint(coords);
+      });
+
+      map.on("load", () => {
+        renderIcons();
+      });
+
+      window.addEventListener("resize", () => {
+        map.resize();
+      });
+    }
+
+    function flyToPlace(coords, zoom = 16) {
+      if (!state.map || !isCoords(coords)) return;
+
+      state.following = false;
+      updateLocationButton();
+
+      const mobile = window.innerWidth < 760;
+
+      const sheetHeight = $("#sheet").classList.contains("open")
+        ? $("#sheet").getBoundingClientRect().height
+        : 0;
+
+      const offset = mobile
+        ? [0, -Math.min(sheetHeight * .42, window.innerHeight * .21)]
+        : [Math.min(200, window.innerWidth * .15), 0];
+
+      state.map.flyTo({
+        center: coords,
+        zoom,
+        offset,
+        duration: duration(900),
+        essential: false
+      });
+    }
+
+    function clearSelection() {
+      state.selectionVersion++;
+      state.reverseController?.abort();
+
+      state.selected = null;
+
+      state.placeMarker?.remove();
+      state.placeMarker = null;
+    }
+
+    function positionPlaceMarker(coords) {
+      if (!state.map) return;
+
+      state.placeMarker?.remove();
+
+      const element = document.createElement("div");
+
+      element.className = "place-marker";
+      element.innerHTML = `<div class="place-marker-inner"></div>`;
+
+      state.placeMarker = new maplibregl.Marker({
+        element,
+        anchor: "bottom"
+      })
+        .setLngLat(coords)
+        .addTo(state.map);
+    }
+
+    /* =========================================================
+       NETWORK CLIENT
+    ========================================================= */
+
+    async function fetchJSON(
+      url,
+      signal,
+      timeout = CONFIG.apiTimeout
+    ) {
+      if (!navigator.onLine) {
+        throw new Error("Нет подключения к интернету.");
+      }
+
+      const controller = new AbortController();
+
+      const forwardAbort = () => controller.abort();
+
+      if (signal?.aborted) {
+        controller.abort();
+      } else {
+        signal?.addEventListener("abort", forwardAbort, {
+          once: true
+        });
+      }
+
+      let timedOut = false;
+
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeout);
+
+      try {
+        const response = await fetch(url, {
+          signal: controller.signal,
+          headers: {
+            Accept: "application/json"
+          }
+        });
+
+        if (response.status === 429) {
+          throw new Error(
+            "Сервис временно ограничил запросы. Попробуйте позже."
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(`Сервис недоступен (${response.status}).`);
+        }
+
+        return await response.json();
+
+      } catch (error) {
+        if (timedOut) {
+          throw new Error("Сервис не ответил вовремя.");
+        }
+
+        if (error.name === "AbortError") {
+          throw error;
+        }
+
+        if (error instanceof TypeError) {
+          throw new Error(
+            "Не удалось подключиться к картографическому сервису."
+          );
+        }
+
+        throw error;
+
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", forwardAbort);
+      }
+    }
+
+    /* =========================================================
+       PHOTON SEARCH
+    ========================================================= */
+
+    const categories = [
+      {
+        name: "Кафе",
+        query: "Кафе",
+        icon: "coffee",
+        color: "#b17a54",
+        tag: "amenity:cafe"
+      },
+      {
+        name: "Еда",
+        query: "Ресторан",
+        icon: "utensils",
+        color: "#f38a35",
+        tag: "amenity:restaurant"
+      },
+      {
+        name: "АЗС",
+        query: "АЗС",
+        icon: "fuel",
+        color: "#3989eb",
+        tag: "amenity:fuel"
+      },
+      {
+        name: "Отели",
+        query: "Отель",
+        icon: "bed-double",
+        color: "#935eea",
+        tag: "tourism:hotel"
+      },
+      {
+        name: "Магазины",
+        query: "Супермаркет",
+        icon: "shopping-bag",
+        color: "#35b475",
+        tag: "shop:supermarket"
+      },
+      {
+        name: "Аптеки",
+        query: "Аптека",
+        icon: "pill",
+        color: "#e75b70",
+        tag: "amenity:pharmacy"
+      },
+      {
+        name: "Парки",
+        query: "Парк",
+        icon: "trees",
+        color: "#4ca44d",
+        tag: "leisure:park"
+      },
+      {
+        name: "Музеи",
+        query: "Музей",
+        icon: "landmark",
+        color: "#677cc7",
+        tag: "tourism:museum"
+      }
+    ];
+
+    function photonPlace(feature) {
+      const p = feature.properties || {};
+      const coords = feature.geometry?.coordinates;
+
+      const street = [p.street, p.housenumber]
+        .filter(Boolean)
+        .join(", ");
+
+      const name = p.name ||
+        street ||
+        p.city ||
+        p.district ||
+        "Точка на карте";
+
+      const address = [
+        street,
+        p.district,
+        p.city,
+        p.state,
+        p.country
+      ]
+        .filter(Boolean)
+        .filter(value => value !== name)
+        .filter((value, index, arr) => arr.indexOf(value) === index)
+        .join(", ");
+
+      return {
+        id: `${p.osm_type || "point"}-${p.osm_id || uid()}`,
+        name,
+        address: address || (
+          isCoords(coords) ? coordsText(coords) : ""
+        ),
+        coords,
+        type: p.osm_value || p.type || ""
+      };
+    }
+
+    function nominatimPlace(item) {
+      const a = item.address || {};
+      const coords = [Number(item.lon), Number(item.lat)];
+      const street = [a.road || a.pedestrian || a.residential, a.house_number]
+        .filter(Boolean).join(", ");
+      const name = item.name || item.namedetails?.name || street ||
+        a.building || a.suburb || a.city || a.town || a.village || "Точка на карте";
+      return {
+        id: `${item.osm_type || "place"}-${item.osm_id || uid()}`,
+        name,
+        address: item.display_name || [street, a.suburb || a.neighbourhood,
+          a.city || a.town || a.village, a.state, a.country].filter(Boolean).join(", "),
+        coords,
+        type: item.type || item.class || ""
+      };
+    }
+
+    async function searchNominatim(query, signal, center) {
+      const params = new URLSearchParams({
+        q: query, format: "jsonv2", addressdetails: "1",
+        namedetails: "1", limit: "10", "accept-language": "ru,en"
+      });
+      if (isCoords(center)) {
+        const [lon, lat] = center;
+        params.set("viewbox", `${lon - 1},${lat + 1},${lon + 1},${lat - 1}`);
+      }
+      const result = await fetchJSON(
+        `${CONFIG.nominatim}/search?${params}`, signal, 18000
+      );
+      return (Array.isArray(result) ? result : [])
+        .map(nominatimPlace).filter(place => isCoords(place.coords));
+    }
+
+    function queryHistory(query) {
+      if (!db.settings.history || !query.trim()) return;
+
+      db.recentQueries = dedupeHistory(
+        db.recentQueries,
+        {
+          id: uid(),
+          query: query.trim(),
+          time: Date.now()
+        },
+        item => item.query.toLocaleLowerCase()
+      );
+
+      persist();
+    }
+
+    function rememberPlace(place) {
+      if (!db.settings.history) return;
+
+      db.recentPlaces = dedupeHistory(
+        db.recentPlaces,
+        {
+          ...place,
+          time: Date.now()
+        },
+        placeKey
+      );
+
+      persist();
+    }
+
+    function openSearch() {
+      if (state.route?.navigating && !state.searchTarget) {
+        toast("Завершите навигацию для выбора нового маршрута.");
+        $("#searchInput").blur();
+        return;
+      }
+
+      hideSheet();
+
+      $("#searchPanel").hidden = false;
+      document.body.classList.add("search-open");
+
+      if (!$("#searchInput").value.trim()) {
+        renderSearchHome();
+      }
+    }
+
+    function closeSearch(resetTarget = false) {
+      clearTimeout(state.searchTimer);
+
+      state.searchVersion++;
+      state.searchController?.abort();
+
+      $("#searchPanel").hidden = true;
+      document.body.classList.remove("search-open");
+
+      $("#searchInput").blur();
+
+      if (resetTarget) {
+        state.searchTarget = null;
+      }
+    }
+
+    function renderSearchHome() {
+      const panel = $("#searchPanel");
+
+      panel.innerHTML = `
+        ${state.searchTarget ? `
+          <div class="row" style="margin-bottom:14px">
+            <strong class="grow">
+              ${state.searchTarget === "start"
+                ? "Начальная точка"
+                : "Конечная точка"}
+            </strong>
+
+            <button
+              class="text-button"
+              data-action="cancelEndpoint"
+            >
+              Отмена
+            </button>
+          </div>
+
+          <div class="group" style="margin-bottom:16px">
+            <button
+              class="list-item"
+              data-action="endpointLocation"
+            >
+              <span class="list-icon">${icon("locate-fixed")}</span>
+              <span class="list-text">
+                <strong>Моё местоположение</strong>
+              </span>
+            </button>
+
+            <button
+              class="list-item"
+              data-action="endpointMap"
+            >
+              <span class="list-icon">${icon("map-pin")}</span>
+              <span class="list-text">
+                <strong>Выбрать на карте</strong>
+              </span>
+            </button>
+          </div>
+        ` : `
+          <div class="row" style="margin-bottom:16px">
+            <button
+              class="button secondary grow"
+              data-action="newRoute"
+            >
+              ${icon("route")} Маршрут
+            </button>
+
+            <button
+              class="button grow"
+              data-action="searchNearby"
+            >
+              ${icon("locate")} Рядом
+            </button>
+          </div>
+        `}
+
+        ${section("Категории")}
+
+        <div class="category-grid">
+          ${categories.map((category, index) => `
+            <button
+              class="category glass glass-control"
+              data-action="category"
+              data-id="${index}"
+              style="--category:${category.color}"
+            >
+              <span class="category-icon">${icon(category.icon)}</span>
+              ${category.name}
+            </button>
+          `).join("")}
+        </div>
+
+        ${db.recentQueries.length ? `
+          ${section(
+            "Недавние запросы",
+            `<button
+              class="text-button"
+              data-action="clearQueries"
+            >Очистить</button>`
+          )}
+
+          <div class="group">
+            ${db.recentQueries.slice(0, 6).map((entry, index) => `
+              <button
+                class="list-item"
+                data-action="repeatQuery"
+                data-id="${index}"
+              >
+                <span class="list-icon">${icon("history")}</span>
+
+                <span class="list-text">
+                  <strong>${escapeHTML(entry.query)}</strong>
+                </span>
+
+                ${icon("arrow-up-left")}
+              </button>
+            `).join("")}
+          </div>
+        ` : ""}
+      `;
+
+      renderIcons();
+    }
+
+    function parseCoordinates(query) {
+      const match = query.match(
+        /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/
+      );
+
+      if (!match) return null;
+
+      const coords = [Number(match[2]), Number(match[1])];
+
+      return isCoords(coords) ? coords : null;
+    }
+
+    async function searchPlaces(
+      query,
+      { category = null, remember = false } = {}
+    ) {
+      query = query.trim();
+
+      if (!query) {
+        renderSearchHome();
+        return;
+      }
+
+      if (remember) {
+        queryHistory(query);
+      }
+
+      const panel = $("#searchPanel");
+
+      panel.hidden = false;
+      document.body.classList.add("search-open");
+
+      state.searchController?.abort();
+
+      const version = ++state.searchVersion;
+
+      const coords = parseCoordinates(query);
+
+      if (coords) {
+        state.searchResults = [{
+          name: "Точка по координатам",
+          address: coordsText(coords),
+          coords
+        }];
+
+        renderSearchResults();
+        return;
+      }
+
+      state.searchController = new AbortController();
+
+      panel.innerHTML = loading("Ищем места…");
+
+      const center = category && state.user
+        ? state.user.coords
+        : state.map?.getCenter().toArray() ||
+          CONFIG.defaultCenter;
+
+      const params = new URLSearchParams({
+        q: query,
+        limit: "12",
+        lat: String(center[1]),
+        lon: String(center[0])
+      });
+
+      if (category?.tag) {
+        params.set("osm_tag", category.tag);
+      }
+
+      try {
+        let places = [];
+        let photonError = null;
+        try {
+          const result = await fetchJSON(
+            `${CONFIG.photon}/api/?${params}`,
+            state.searchController.signal
+          );
+          if (version !== state.searchVersion) return;
+          const seen = new Set();
+          places = (result.features || [])
+            .map(photonPlace)
+            .filter(place => isCoords(place.coords))
+            .filter(place => {
+              const key = `${place.name}-${placeKey(place)}`;
+              if (seen.has(key)) return false;
+              seen.add(key);
+              return true;
+            });
+        } catch (error) {
+          if (error.name === "AbortError") throw error;
+          photonError = error;
+        }
+
+        if (!places.length) {
+          try {
+            places = await searchNominatim(query, state.searchController.signal, center);
+          } catch (fallbackError) {
+            if (fallbackError.name === "AbortError") throw fallbackError;
+            if (photonError) {
+              throw new Error("Не удалось связаться с сервисами поиска. Проверьте соединение и повторите попытку.");
+            }
+            throw fallbackError;
+          }
+        }
+        if (version !== state.searchVersion) return;
+        if (category) {
+          places.sort((a, b) =>
+            distanceBetween(center, a.coords) - distanceBetween(center, b.coords)
+          );
+        }
+        const unique = new Set();
+        state.searchResults = places.filter(place => {
+          const key = placeKey(place);
+          if (unique.has(key)) return false;
+          unique.add(key);
+          return true;
+        });
+        renderSearchResults();
+      } catch (error) {
+        if (error.name === "AbortError" || version !== state.searchVersion) return;
+        panel.innerHTML = `
+          ${emptyState("cloud-off", "Поиск временно недоступен",
+            error.message || "Не удалось получить результаты.")}
+          <button class="button full" data-action="retrySearch">
+            ${icon("refresh-cw")} Повторить
+          </button>
+        `;
+        renderIcons();
+      }
+    }
+
+    function renderSearchResults() {
+      const panel = $("#searchPanel");
+
+      if (!state.searchResults.length) {
+        panel.innerHTML = `
+          ${emptyState(
+            "search-x",
+            "Ничего не найдено",
+            "Уточните название, адрес или населённый пункт."
+          )}
+
+          <button
+            class="button full"
+            data-action="clearSearch"
+          >
+            Новый поиск
+          </button>
+        `;
+
+        renderIcons();
+        return;
+      }
+
+      panel.innerHTML = `
+        ${section("Результаты")}
+
+        <div class="group">
+          ${state.searchResults.map((place, index) => `
+            <button
+              class="list-item"
+              data-action="selectResult"
+              data-id="${index}"
+            >
+              <span class="list-icon">${icon("map-pin")}</span>
+
+              <span class="list-text">
+                <strong>${escapeHTML(place.name)}</strong>
+                <small>${escapeHTML(place.address)}</small>
+
+                ${state.user ? `
+                  <small>
+                    ${formatDistance(
+                      distanceBetween(state.user.coords, place.coords)
+                    )}
+                  </small>
+                ` : ""}
+              </span>
+
+              ${icon("chevron-right")}
+            </button>
+          `).join("")}
+        </div>
+      `;
+
+      renderIcons();
+    }
+
+    function chooseSearchResult(index) {
+      const place = state.searchResults[index];
+
+      if (!place) return;
+
+      queryHistory($("#searchInput").value);
+
+      $("#searchInput").value = "";
+      $("#clearSearch").hidden = true;
+
+      const target = state.searchTarget;
+
+      closeSearch(true);
+
+      if (target) {
+        setRouteEndpoint(target, place);
+        showRoutePanel();
+      } else {
+        selectPlace(place);
+      }
+    }
+
+    async function selectMapPoint(coords) {
+      if (!isCoords(coords)) return;
+
+      const temporary = {
+        name: "Точка на карте",
+        address: coordsText(coords),
+        coords
+      };
+
+      selectPlace(temporary, false);
+
+      const version = state.selectionVersion;
+
+      state.reverseController?.abort();
+
+      state.reverseController = new AbortController();
+
+      const params = new URLSearchParams({
+        lon: String(coords[0]),
+        lat: String(coords[1]),
+        limit: "1"
+      });
+
+      try {
+        const result = await fetchJSON(
+          `${CONFIG.photon}/reverse?${params}`,
+          state.reverseController.signal
+        );
+
+        if (version !== state.selectionVersion) return;
+
+        const feature = result.features?.[0];
+
+        if (feature) {
+          const nearest = photonPlace(feature);
+
+          if (
+            isCoords(nearest.coords) &&
+            distanceBetween(coords, nearest.coords) < 200
+          ) {
+            state.selected = {
+              ...nearest,
+              coords
+            };
+          }
+        }
+
+        if (state.currentPage === "place") {
+          showPlaceCard();
+        }
+
+        rememberPlace(state.selected);
+
+      } catch (error) {
+        if (
+          error.name === "AbortError" ||
+          version !== state.selectionVersion
+        ) return;
+
+        rememberPlace(temporary);
+
+        toast("Адрес недоступен. Координаты точки сохранены.");
+      }
+    }
+
+    /* =========================================================
+       PLACES
+    ========================================================= */
+
+    function favoriteOf(place) {
+      if (!place) return null;
+
+      return db.favorites.find(
+        entry => placeKey(entry) === placeKey(place)
+      );
+    }
+
+    function selectPlace(place, remember = true) {
+      if (!place || !isCoords(place.coords)) return;
+
+      if (state.route?.navigating) {
+        toast("Сначала завершите текущую навигацию.");
+        return;
+      }
+
+      clearRoute();
+      clearSelection();
+
+      state.selected = { ...place };
+
+      positionPlaceMarker(place.coords);
+
+      if (remember) {
+        rememberPlace(place);
+      }
+
+      showPlaceCard();
+
+      requestAnimationFrame(() => {
+        flyToPlace(place.coords);
+      });
+    }
+
+    function showPlaceCard() {
+      const place = state.selected;
+
+      if (!place) return;
+
+      const favorite = favoriteOf(place);
+
+      const collection = favorite?.collection
+        ? db.collections.find(
+            item => item.id === favorite.collection
+          )
+        : null;
+
+      showSheet("place", `
+        ${header(place.name, place.address)}
+
+        <div class="coordinates">
+          ${icon("crosshair")}
+
+          <span class="grow">${coordsText(place.coords)}</span>
+
+          <button
+            class="text-button"
+            data-action="copyCoordinates"
+          >
+            ${icon("copy")}
+          </button>
+        </div>
+
+        <div class="place-actions">
+          <button
+            class="button primary"
+            data-action="routeToPlace"
+          >
+            ${icon("route")} Маршрут
+          </button>
+
+          <button
+            class="button ${favorite ? "saved" : ""}"
+            data-action="toggleFavorite"
+            aria-label="${favorite
+              ? "Убрать из избранного"
+              : "Добавить в избранное"}"
+            title="Избранное"
+          >
+            ${icon("heart")}
+          </button>
+
+          <button
+            class="button"
+            data-action="editFavorite"
+            aria-label="Коллекции и заметки"
+            title="Коллекции и заметки"
+          >
+            ${icon("folder-plus")}
+          </button>
+        </div>
+
+        ${state.user ? `
+          <p class="subtitle">
+            ${formatDistance(
+              distanceBetween(state.user.coords, place.coords)
+            )} по прямой от вас
+          </p>
+        ` : ""}
+
+        ${collection ? `
+          <p class="subtitle">
+            ${icon("folder")}
+            ${escapeHTML(collection.name)}
+          </p>
+        ` : ""}
+
+        ${favorite?.note ? `
+          <div class="place-note">
+            ${escapeHTML(favorite.note)}
+          </div>
+        ` : ""}
+
+        <button
+          class="text-button"
+          style="margin-top:15px"
+          data-action="sharePlace"
+        >
+          ${icon("share-2")} Поделиться местом
+        </button>
+      `);
+    }
+
+    function toggleFavorite() {
+      const place = state.selected;
+
+      if (!place) return;
+
+      const existing = favoriteOf(place);
+
+      if (existing) {
+        if (
+          (existing.note || existing.collection) &&
+          !confirm("Удалить место вместе с заметкой из избранного?")
+        ) return;
+
+        db.favorites = db.favorites.filter(
+          item => item.favoriteId !== existing.favoriteId
+        );
+
+        toast("Место удалено из избранного");
+      } else {
+        db.favorites.unshift({
+          ...place,
+          favoriteId: uid(),
+          collection: "",
+          note: "",
+          savedAt: Date.now()
+        });
+
+        toast("Место добавлено в избранное");
+      }
+
+      persist();
+      showPlaceCard();
+    }
+
+    function showEditFavorite() {
+      const place = state.selected;
+      if (!place) return;
+
+      const favorite = favoriteOf(place);
+
+      showSheet("editFavorite", `
+        ${header("Сохранить место", place.name)}
+
+        <div class="stack">
+          <label class="field">
+            <span>Коллекция</span>
+
+            <select id="favoriteCollection" class="input-box">
+              <option value="">Без коллекции</option>
+
+              ${db.collections.map(collection => `
+                <option
+                  value="${escapeHTML(collection.id)}"
+                  ${favorite?.collection === collection.id
+                    ? "selected"
+                    : ""}
+                >
+                  ${escapeHTML(collection.name)}
+                </option>
+              `).join("")}
+            </select>
+          </label>
+
+          <button
+            class="button secondary full"
+            data-action="newCollection"
+          >
+            ${icon("folder-plus")} Создать коллекцию
+          </button>
+
+          <label class="field">
+            <span>Личная заметка</span>
+
+            <textarea
+              class="input-box"
+              id="favoriteNote"
+              maxlength="2000"
+              placeholder="Что важно запомнить?"
+            >${escapeHTML(favorite?.note || "")}</textarea>
+          </label>
+
+          <button
+            class="button primary full"
+            data-action="saveFavorite"
+          >
+            ${icon("check")} Сохранить
+          </button>
+        </div>
+      `);
+    }
+
+    function saveFavorite() {
+      if (!state.selected) return;
+
+      const existing = favoriteOf(state.selected);
+
+      const entry = {
+        ...state.selected,
+
+        favoriteId: existing?.favoriteId || uid(),
+
+        collection: $("#favoriteCollection").value,
+        note: $("#favoriteNote").value.trim(),
+
+        savedAt: existing?.savedAt || Date.now()
+      };
+
+      db.favorites = [
+        entry,
+        ...db.favorites.filter(
+          item => item.favoriteId !== entry.favoriteId
+        )
+      ];
+
+      persist();
+      showPlaceCard();
+      toast("Место сохранено");
+    }
+
+    function createCollection() {
+      const name = prompt("Название новой коллекции:");
+
+      if (!name?.trim()) return;
+
+      const cleanName = name.trim().slice(0, 60);
+
+      const existing = db.collections.find(
+        collection =>
+          collection.name.toLocaleLowerCase() ===
+          cleanName.toLocaleLowerCase()
+      );
+
+      if (existing) {
+        toast("Такая коллекция уже существует.");
+        return;
+      }
+
+      const collection = {
+        id: uid(),
+        name: cleanName
+      };
+
+      db.collections.push(collection);
+      persist();
+
+      if (state.currentPage === "editFavorite") {
+        const select = $("#favoriteCollection");
+
+        select.add(
+          new Option(collection.name, collection.id)
+        );
+
+        select.value = collection.id;
+      } else {
+        state.collectionFilter = collection.id;
+        showFavorites();
+      }
+    }
+
+    function deleteCollection(id) {
+      if (!confirm(
+        "Удалить коллекцию? Сохранённые места останутся в избранном."
+      )) return;
+
+      db.collections = db.collections.filter(
+        item => item.id !== id
+      );
+
+      for (const favorite of db.favorites) {
+        if (favorite.collection === id) {
+          favorite.collection = "";
+        }
+      }
+
+      state.collectionFilter = "all";
+
+      persist();
+      showFavorites();
+    }
+
+    function showFavorites() {
+      const filter = state.collectionFilter;
+
+      const items = db.favorites.filter(
+        item => filter === "all" || item.collection === filter
+      );
+
+      showSheet("favorites", `
+        ${header(
+          "Избранное",
+          `${db.favorites.length} сохранённых мест`
+        )}
+
+        <div class="row">
+          <select
+            class="input-box grow"
+            id="collectionFilter"
+            aria-label="Фильтр коллекций"
+          >
+            <option value="all">Все места</option>
+
+            ${db.collections.map(collection => `
+              <option
+                value="${escapeHTML(collection.id)}"
+                ${filter === collection.id ? "selected" : ""}
+              >
+                ${escapeHTML(collection.name)}
+              </option>
+            `).join("")}
+          </select>
+
+          <button
+            class="button secondary"
+            data-action="newCollection"
+            aria-label="Создать коллекцию"
+          >
+            ${icon("folder-plus")}
+          </button>
+        </div>
+
+        ${filter !== "all" ? `
+          <button
+            class="text-button danger"
+            style="margin-top:12px"
+            data-action="deleteCollection"
+            data-id="${escapeHTML(filter)}"
+          >
+            Удалить коллекцию
+          </button>
+        ` : ""}
+
+        ${items.length ? `
+          ${section("Сохранённые места")}
+
+          <div class="group">
+            ${items.map(item => `
+              <div class="item-with-delete">
+                <button
+                  class="list-item"
+                  data-action="openFavorite"
+                  data-id="${escapeHTML(item.favoriteId)}"
+                >
+                  <span class="list-icon">${icon("heart")}</span>
+
+                  <span class="list-text">
+                    <strong>${escapeHTML(item.name)}</strong>
+                    <small>${escapeHTML(item.address)}</small>
+
+                    ${item.note
+                      ? `<small>${escapeHTML(item.note.slice(0, 90))}</small>`
+                      : ""}
+                  </span>
+                </button>
+
+                <button
+                  class="icon-button danger"
+                  data-action="deleteFavorite"
+                  data-id="${escapeHTML(item.favoriteId)}"
+                  aria-label="Удалить место"
+                >
+                  ${icon("trash-2")}
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        ` : emptyState(
+          "heart",
+          "Здесь появятся ваши места",
+          "Выберите место на карте и нажмите на сердечко."
+        )}
+      `, 2);
+    }
+
+    /* =========================================================
+       HISTORY
+    ========================================================= */
+
+    function showRecent() {
+      const tab = state.historyTab;
+
+      const source = {
+        places: db.recentPlaces,
+        queries: db.recentQueries,
+        routes: db.recentRoutes
+      }[tab];
+
+      let list = "";
+
+      if (!source.length) {
+        list = emptyState(
+          "history",
+          "История пока пуста",
+          db.settings.history
+            ? "Здесь появятся ваши последние действия."
+            : "Сохранение истории отключено в настройках."
+        );
+      } else {
+        list = `
+          <div class="group" style="margin-top:15px">
+            ${source.map((item, index) => {
+              let title;
+              let description;
+              let iconName;
+
+              if (tab === "places") {
+                title = item.name;
+                description = item.address;
+                iconName = "map-pin";
+              } else if (tab === "queries") {
+                title = item.query;
+                description = "Поисковый запрос";
+                iconName = "search";
+              } else {
+                title = `${item.start.name} → ${item.end.name}`;
+
+                description =
+                  `${formatDistance(item.distance)} · ` +
+                  `${formatTime(item.duration)}`;
+
+                iconName = "route";
+              }
+
+              return `
+                <div class="item-with-delete">
+                  <button
+                    class="list-item"
+                    data-action="openHistory"
+                    data-id="${index}"
+                  >
+                    <span class="list-icon">${icon(iconName)}</span>
+
+                    <span class="list-text">
+                      <strong>${escapeHTML(title)}</strong>
+                      <small>${escapeHTML(description)}</small>
+                      <small>${formatDate(item.time)}</small>
+                    </span>
+                  </button>
+
+                  <button
+                    class="icon-button danger"
+                    data-action="deleteHistory"
+                    data-id="${index}"
+                    aria-label="Удалить запись"
+                  >
+                    ${icon("trash-2")}
+                  </button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <button
+            class="button full danger"
+            style="margin-top:14px"
+            data-action="clearCurrentHistory"
+          >
+            ${icon("trash-2")} Очистить раздел
+          </button>
+        `;
+      }
+
+      showSheet("recent", `
+        ${header("Недавние")}
+
+        <div class="segmented">
+          ${[
+            ["places", "Места"],
+            ["queries", "Запросы"],
+            ["routes", "Маршруты"]
+          ].map(([id, label]) => `
+            <button
+              class="segment ${tab === id ? "active" : ""}"
+              data-action="historyTab"
+              data-id="${id}"
+            >
+              ${label}
+            </button>
+          `).join("")}
+        </div>
+
+        ${list}
+      `, 1);
+    }
+
+    function historyArrayName() {
+      return {
+        places: "recentPlaces",
+        queries: "recentQueries",
+        routes: "recentRoutes"
+      }[state.historyTab];
+    }
+
+    function openHistory(index) {
+      const entry = db[historyArrayName()][index];
+
+      if (!entry) return;
+
+      if (state.historyTab === "places") {
+        selectPlace(entry);
+      } else if (state.historyTab === "queries") {
+        runStoredQuery(entry.query);
+      } else {
+        if (state.route?.navigating) {
+          toast("Сначала завершите навигацию.");
+          return;
+        }
+
+        newRoute();
+
+        state.route.start = { ...entry.start, live: false };
+        state.route.end = { ...entry.end, live: false };
+        state.route.mode = entry.mode;
+
+        showRoutePanel();
+        calculateRoute();
+      }
+    }
+
+    function clearAllHistory() {
+      if (!confirm("Удалить всю историю поиска, мест и маршрутов?")) {
+        return;
+      }
+
+      db.recentPlaces = [];
+      db.recentQueries = [];
+      db.recentRoutes = [];
+
+      persist();
+      toast("История очищена");
+
+      if (state.currentPage === "recent") {
+        showRecent();
+      } else if (state.currentPage === "privacy") {
+        showPrivacy();
+      } else {
+        showProfile();
+      }
+    }
+
+    function runStoredQuery(query) {
+      if (state.route?.navigating) {
+        toast("Сначала завершите навигацию.");
+        return;
+      }
+
+      hideSheet();
+      $("#searchInput").value = query;
+      $("#clearSearch").hidden = false;
+
+      openSearch();
+      searchPlaces(query);
+    }
+
+    /* =========================================================
+       GEOLOCATION
+    ========================================================= */
+
+    function geoError(error) {
+      switch (error?.code) {
+        case 1:
+          return "Доступ к геолокации запрещён. Разрешите его в браузере.";
+
+        case 2:
+          return "Не удалось определить местоположение.";
+
+        case 3:
+          return "Не удалось получить координаты вовремя.";
+
+        default:
+          return error?.message || "Геолокация недоступна.";
+      }
+    }
+
+    function ensureGeolocation() {
+      if (!db.settings.geolocation) {
+        throw new Error("Геолокация отключена в настройках SYFS MAP.");
+      }
+
+      if (!window.isSecureContext) {
+        throw new Error(
+          "Для геолокации откройте приложение через HTTPS или localhost."
+        );
+      }
+
+      if (!navigator.geolocation) {
+        throw new Error("Этот браузер не поддерживает геолокацию.");
+      }
+    }
+
+    async function getLocation() {
+      ensureGeolocation();
+
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          position => {
+            const user = updateUserPosition(position);
+            resolve(user);
+          },
+
+          error => reject(new Error(geoError(error))),
+
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 10000
+          }
+        );
+      });
+    }
+
+    function startLocationWatch() {
+      if (state.watchId !== null) return;
+
+      try {
+        ensureGeolocation();
+
+        state.watchId = navigator.geolocation.watchPosition(
+          position => {
+            updateUserPosition(position);
+          },
+
+          error => {
+            state.following = false;
+            updateLocationButton();
+
+            toast(geoError(error));
+
+            if (error.code === 1) {
+              stopLocationWatch();
+            }
+          },
+
+          {
+            enableHighAccuracy: true,
+            maximumAge: 3000,
+            timeout: 20000
+          }
+        );
+
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    function stopLocationWatch() {
+      if (state.watchId !== null) {
+        navigator.geolocation?.clearWatch(state.watchId);
+      }
+
+      state.watchId = null;
+      state.following = false;
+
+      updateLocationButton();
+    }
+
+    function updateLocationButton() {
+      $("#locationButton").classList.toggle(
+        "active",
+        state.following
+      );
+    }
+
+    function moveUserMarker(coords) {
+      if (!state.map) return;
+
+      if (!state.userMarker) {
+        const marker = document.createElement("div");
+
+        marker.className = "user-marker";
+
+        state.userMarker = new maplibregl.Marker({
+          element: marker,
+          anchor: "center"
+        })
+          .setLngLat(coords)
+          .addTo(state.map);
+
+        return;
+      }
+
+      const from = state.userMarker.getLngLat().toArray();
+
+      cancelAnimationFrame(state.markerAnimation);
+
+      if (
+        reduceMotion.matches ||
+        distanceBetween(from, coords) > 500
+      ) {
+        state.userMarker.setLngLat(coords);
+        return;
+      }
+
+      const start = performance.now();
+
+      function animate(now) {
+        if (!state.userMarker) return;
+
+        const t = clamp((now - start) / 600, 0, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        state.userMarker.setLngLat([
+          from[0] + (coords[0] - from[0]) * ease,
+          from[1] + (coords[1] - from[1]) * ease
+        ]);
+
+        if (t < 1) {
+          state.markerAnimation = requestAnimationFrame(animate);
+        }
+      }
+
+      state.markerAnimation = requestAnimationFrame(animate);
+    }
+
+    function updateUserPosition(position) {
+      if (!db.settings.geolocation) return null;
+
+      const {
+        longitude,
+        latitude,
+        accuracy,
+        heading
+      } = position.coords;
+
+      state.user = {
+        coords: [longitude, latitude],
+        accuracy,
+        heading,
+        timestamp: position.timestamp
+      };
+
+      moveUserMarker(state.user.coords);
+
+      if (state.following && state.map) {
+        const options = {
+          center: state.user.coords,
+          duration: duration(750)
+        };
+
+        if (state.route?.navigating) {
+          options.pitch = 40;
+
+          if (Number.isFinite(heading)) {
+            options.bearing = heading;
+          }
+
+          options.offset = [0, -55];
+        }
+
+        state.map.easeTo(options);
+      }
+
+      if (state.route?.navigating) {
+        updateNavigation();
+      }
+
+      return state.user;
+    }
+
+    async function locateUser() {
+      try {
+        $("#locationButton").disabled = true;
+
+        const user = await getLocation();
+
+        if (!user || !state.map) return;
+
+        state.following = true;
+
+        updateLocationButton();
+        startLocationWatch();
+
+        state.map.flyTo({
+          center: user.coords,
+          zoom: state.route?.navigating ? 17 : 16,
+          duration: duration(950)
+        });
+
+        if (state.route?.navigating) {
+          showRoutePanel();
+        }
+
+      } catch (error) {
+        toast(error.message, 4500);
+
+      } finally {
+        $("#locationButton").disabled = false;
+      }
+    }
+
+    /* =========================================================
+       ROUTE DRAWING
+    ========================================================= */
+
+    function initializeRouteLayers() {
+      const map = state.map;
+
+      if (!map) return;
+
+      const empty = {
+        type: "FeatureCollection",
+        features: []
+      };
+
+      if (!map.getSource("syfs-route")) {
+        map.addSource("syfs-route", {
+          type: "geojson",
+          data: empty
+        });
+      }
+
+      const shape = {
+        "line-cap": "round",
+        "line-join": "round"
+      };
+
+      const layers = [
+        {
+          id: "syfs-route-alt",
+          type: "line",
+          source: "syfs-route",
+
+          filter: ["==", ["get", "selected"], false],
+
+          layout: shape,
+
+          paint: {
+            "line-color": "#8b9ebd",
+            "line-width": 5,
+            "line-opacity": .8
+          }
+        },
+        {
+          id: "syfs-route-outline",
+          type: "line",
+          source: "syfs-route",
+
+          filter: ["==", ["get", "selected"], true],
+
+          layout: shape,
+
+          paint: {
+            "line-color": "#ffffff",
+            "line-width": 10,
+            "line-opacity": .88
+          }
+        },
+        {
+          id: "syfs-route-main",
+          type: "line",
+          source: "syfs-route",
+
+          filter: ["==", ["get", "selected"], true],
+
+          layout: shape,
+
+          paint: {
+            "line-color": "#087eff",
+            "line-width": 6.5,
+            "line-opacity": .98
+          }
+        }
+      ];
+
+      for (const layer of layers) {
+        if (!map.getLayer(layer.id)) {
+          map.addLayer(layer);
+        }
+      }
+    }
+
+    function paintRoutes() {
+      const source = state.map?.getSource("syfs-route");
+
+      if (!source) return;
+
+      const routes = state.route?.routes || [];
+
+      source.setData({
+        type: "FeatureCollection",
+
+        features: routes.map((route, index) => ({
+          type: "Feature",
+
+          properties: {
+            selected: index === state.route.active
+          },
+
+          geometry: route.geometry
+        }))
+      });
+    }
+
+    function fitRoute() {
+      const route = activeRoute();
+
+      if (!route || !state.map) return;
+
+      const coordinates = route.geometry.coordinates;
+
+      const bounds = new maplibregl.LngLatBounds();
+
+      for (const coords of coordinates) {
+        bounds.extend(coords);
+      }
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      const mobile = width < 760;
+
+      const sheetHeight =
+        $("#sheet").getBoundingClientRect().height;
+
+      const padding = mobile
+        ? {
+            top: 105,
+            bottom: Math.min(
+              sheetHeight + 112,
+              height * .58
+            ),
+            left: 38,
+            right: 38
+          }
+        : {
+            top: 100,
+            bottom: 120,
+            left: Math.min(485, width * .47),
+            right: 85
+          };
+
+      state.following = false;
+      updateLocationButton();
+
+      state.map.fitBounds(bounds, {
+        padding,
+        duration: duration(950),
+        maxZoom: 17
+      });
+    }
+
+    function updateRouteMarkers() {
+      state.startMarker?.remove();
+      state.startMarker = null;
+
+      if (!state.route || !state.map) return;
+
+      if (state.route.start?.coords) {
+        const element = document.createElement("div");
+
+        element.className = "start-marker";
+
+        state.startMarker = new maplibregl.Marker({
+          element
+        })
+          .setLngLat(state.route.start.coords)
+          .addTo(state.map);
+      }
+
+      if (state.route.end?.coords) {
+        positionPlaceMarker(state.route.end.coords);
+      }
+    }
+
+    /* =========================================================
+       ROUTING ENGINE
+    ========================================================= */
+
+    const transportModes = [
+      ["car", "car", "Авто"],
+      ["foot", "footprints", "Пешком"],
+      ["bike", "bike", "Вело"]
+    ];
+
+    function activeRoute() {
+      const route = state.route;
+
+      return route?.routes?.[route.active] || null;
+    }
+
+    function clearRoute() {
+      state.routeController?.abort();
+      state.routeVersion++;
+
+      const hadRoute = Boolean(state.route);
+
+      if (state.route?.navigating) {
+        state.following = false;
+        updateLocationButton();
+      }
+
+      state.route = null;
+      state.searchTarget = null;
+
+      state.startMarker?.remove();
+      state.startMarker = null;
+
+      if (hadRoute) {
+        state.placeMarker?.remove();
+        state.placeMarker = null;
+      }
+
+      paintRoutes();
+    }
+
+    function newRoute(end = null) {
+      if (state.route?.navigating) {
+        toast("Завершите текущую навигацию.");
+        return;
+      }
+
+      clearRoute();
+      closeSearch(true);
+
+      state.route = {
+        start: state.user ? {
+          name: "Моё местоположение",
+          address: coordsText(state.user.coords),
+          coords: state.user.coords,
+          live: true
+        } : null,
+
+        end: end ? { ...end } : null,
+
+        mode: "car",
+        routes: [],
+        active: 0,
+
+        loading: false,
+        error: "",
+
+        navigating: false,
+        showSteps: false,
+
+        progress: null
+      };
+
+      updateRouteMarkers();
+      showRoutePanel();
+    }
+
+    async function routeToSelectedPlace() {
+      const place = state.selected;
+
+      if (!place) return;
+
+      newRoute(place);
+
+      const route = state.route;
+
+      if (!route) return;
+
+      if (!route.start && db.settings.geolocation) {
+        route.loading = true;
+        showRoutePanel();
+
+        try {
+          const user = await getLocation();
+
+          if (state.route !== route || !user) return;
+
+          route.start = {
+            name: "Моё местоположение",
+            address: coordsText(user.coords),
+            coords: user.coords,
+            live: true
+          };
+
+        } catch (error) {
+          if (state.route !== route) return;
+
+          route.error = error.message;
+
+        } finally {
+          if (state.route === route) {
+            route.loading = false;
+          }
+        }
+      }
+
+      if (state.route !== route) return;
+
+      if (route.start && route.end) {
+        calculateRoute();
+      } else {
+        showRoutePanel();
+      }
+    }
+
+    function setRouteEndpoint(target, place) {
+      if (!state.route || !["start", "end"].includes(target)) {
+        return;
+      }
+
+      state.routeController?.abort();
+      state.routeVersion++;
+
+      state.route[target] = { ...place };
+      state.route.routes = [];
+      state.route.active = 0;
+      state.route.loading = false;
+      state.route.error = "";
+      state.route.progress = null;
+
+      updateRouteMarkers();
+      paintRoutes();
+    }
+
+    function chooseEndpoint(target) {
+      if (!state.route || state.route.navigating) return;
+
+      state.searchTarget = target;
+
+      $("#searchInput").value = "";
+      $("#clearSearch").hidden = true;
+
+      $("#searchInput").placeholder = target === "start"
+        ? "Откуда?"
+        : "Куда?";
+
+      openSearch();
+      $("#searchInput").focus();
+    }
+
+    function beginPicking() {
+      if (!state.searchTarget) return;
+
+      state.picking = state.searchTarget;
+
+      closeSearch(true);
+      hideSheet();
+
+      $("#pickLabel").textContent = state.picking === "start"
+        ? "Выберите начальную точку"
+        : "Выберите конечную точку";
+
+      $("#pickBanner").hidden = false;
+      $("#searchInput").placeholder = "Поиск на карте";
+    }
+
+    function cancelPicking(returnToRoute = true) {
+      state.picking = null;
+
+      $("#pickBanner").hidden = true;
+
+      if (returnToRoute && state.route) {
+        showRoutePanel();
+      }
+    }
+
+    function routeEndpointHTML(target, place, placeholder) {
+      return `
+        <button
+          class="route-endpoint"
+          data-action="chooseEndpoint"
+          data-id="${target}"
+        >
+          <span class="route-dot ${target === "end" ? "end" : ""}"></span>
+
+          <span class="list-text">
+            <strong>${escapeHTML(place?.name || placeholder)}</strong>
+            ${place?.address
+              ? `<small>${escapeHTML(place.address)}</small>`
+              : ""}
+          </span>
+        </button>
+      `;
+    }
+
+    function showRoutePanel() {
+      const route = state.route;
+
+      if (!route) return;
+
+      $("#searchInput").placeholder = "Поиск на карте";
+
+      if (route.navigating) {
+        showNavigationPanel();
+        return;
+      }
+
+      const selected = activeRoute();
+
+      const steps = selected
+        ? selected.legs.flatMap(leg => leg.steps || [])
+        : [];
+
+      const arrival = selected
+        ? new Date(Date.now() + selected.duration * 1000)
+            .toLocaleTimeString("ru-RU", {
+              hour: "2-digit",
+              minute: "2-digit"
+            })
+        : "";
+
+      showSheet("route", `
+        ${header("Маршрут")}
+
+        <div class="stack">
+          <div class="row">
+            <div class="group grow">
+              ${routeEndpointHTML(
+                "start",
+                route.start,
+                "Откуда?"
+              )}
+
+              ${routeEndpointHTML(
+                "end",
+                route.end,
+                "Куда?"
+              )}
+            </div>
+
+            <button
+              class="icon-button"
+              data-action="swapRoute"
+              aria-label="Поменять точки местами"
+            >
+              ${icon("arrow-up-down")}
+            </button>
+          </div>
+
+          <div class="segmented">
+            ${transportModes.map(([id, symbol, label]) => `
+              <button
+                class="segment ${route.mode === id ? "active" : ""}"
+                data-action="transport"
+                data-id="${id}"
+              >
+                ${icon(symbol)} ${label}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        ${route.loading ? loading("Строим маршрут…") : ""}
+
+        ${route.error ? `
+          <p class="subtitle danger" style="margin-top:12px">
+            ${escapeHTML(route.error)}
+          </p>
+        ` : ""}
+
+        ${!selected && !route.loading ? `
+          <button
+            class="button primary full"
+            style="margin-top:14px"
+            data-action="calculateRoute"
+          >
+            ${icon("route")} Построить маршрут
+          </button>
+        ` : ""}
+
+        ${selected && !route.loading ? `
+          <div class="route-meta">
+            <strong>${formatTime(selected.duration)}</strong>
+            <span>· ${formatDistance(selected.distance)}</span>
+            <span>· прибытие ${arrival}</span>
+          </div>
+
+          ${route.routes.length > 1 ? `
+            <div class="row" style="margin-bottom:12px">
+              ${route.routes.map((option, index) => `
+                <button
+                  class="route-choice ${route.active === index
+                    ? "active"
+                    : ""}"
+                  data-action="routeAlternative"
+                  data-id="${index}"
+                >
+                  <strong>${formatTime(option.duration)}</strong>
+                  <small>${formatDistance(option.distance)}</small>
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          <div class="row">
+            <button
+              class="button primary grow"
+              data-action="startNavigation"
+            >
+              ${icon("navigation")} Начать
+            </button>
+
+            <button
+              class="button"
+              data-action="fitRoute"
+              aria-label="Показать весь маршрут"
+            >
+              ${icon("scan")}
+            </button>
+
+            <button
+              class="button"
+              data-action="toggleSteps"
+              aria-label="Инструкции"
+            >
+              ${icon("list")}
+            </button>
+          </div>
+
+          ${route.showSteps ? `
+            ${section("Пошаговые инструкции")}
+
+            <div class="group">
+              ${steps.map(step => `
+                <div class="route-step">
+                  ${icon(maneuverIcon(step))}
+
+                  <span class="grow">
+                    <strong>${escapeHTML(stepInstruction(step))}</strong>
+                    <small>${formatDistance(step.distance)}</small>
+                  </span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        ` : ""}
+      `);
+    }
+
+    async function calculateRoute({
+      reroute = false,
+      remember = true
+    } = {}) {
+      const route = state.route;
+
+      if (!route) return false;
+
+      if (!route.start || !route.end) {
+        route.error = "Укажите начальную и конечную точки.";
+        showRoutePanel();
+        return false;
+      }
+
+      if (
+        !isCoords(route.start.coords) ||
+        !isCoords(route.end.coords)
+      ) {
+        route.error = "Некорректные координаты маршрута.";
+        showRoutePanel();
+        return false;
+      }
+
+      if (
+        distanceBetween(route.start.coords, route.end.coords) < 3
+      ) {
+        route.error = "Начальная и конечная точки совпадают.";
+        showRoutePanel();
+        return false;
+      }
+
+      state.routeController?.abort();
+
+      const controller = new AbortController();
+      const version = ++state.routeVersion;
+
+      state.routeController = controller;
+
+      route.loading = true;
+      route.error = "";
+
+      if (!reroute) {
+        route.routes = [];
+        paintRoutes();
+        showRoutePanel();
+      } else {
+        toast("Перестраиваем маршрут…");
+      }
+
+      const coords =
+        `${route.start.coords.join(",")};` +
+        `${route.end.coords.join(",")}`;
+
+      const options = new URLSearchParams({
+        alternatives: "true",
+        steps: "true",
+        overview: "full",
+        geometries: "geojson"
+      });
+
+      const url =
+        `${CONFIG.routers[route.mode]}/${coords}?${options}`;
+
+      try {
+        const result = await fetchJSON(
+          url,
+          controller.signal,
+          22000
+        );
+
+        if (
+          version !== state.routeVersion ||
+          route !== state.route
+        ) return false;
+
+        if (result.code !== "Ok" || !result.routes?.length) {
+          throw new Error(
+            "Маршрут не найден. Попробуйте другие точки или транспорт."
+          );
+        }
+
+        const validRoutes = result.routes.filter(item =>
+          item.geometry?.type === "LineString" &&
+          Array.isArray(item.geometry.coordinates) &&
+          item.geometry.coordinates.length > 1 &&
+          Number.isFinite(item.duration) &&
+          Number.isFinite(item.distance)
+        );
+
+        if (!validRoutes.length) {
+          throw new Error("Сервис вернул неполный маршрут.");
+        }
+
+        route.routes = validRoutes.slice(0, 3);
+        route.active = 0;
+        route.loading = false;
+        route.progress = null;
+
+        updateRouteMarkers();
+        paintRoutes();
+
+        if (remember && db.settings.history) {
+          const selected = activeRoute();
+
+          const entry = {
+            id: uid(),
+            start: { ...route.start },
+            end: { ...route.end },
+            mode: route.mode,
+            distance: selected.distance,
+            duration: selected.duration,
+            time: Date.now()
+          };
+
+          db.recentRoutes = dedupeHistory(
+            db.recentRoutes,
+            entry,
+            item =>
+              `${item.mode}-${placeKey(item.start)}-${placeKey(item.end)}`
+          );
+
+          persist();
+        }
+
+        if (!reroute) {
+          showRoutePanel();
+
+          requestAnimationFrame(() => {
+            fitRoute();
+          });
+        } else {
+          state.deviationCount = 0;
+
+          if (state.currentPage === "route") {
+            showNavigationPanel();
+          }
+
+          toast("Маршрут обновлён");
+        }
+
+        return true;
+
+      } catch (error) {
+        if (
+          error.name === "AbortError" ||
+          version !== state.routeVersion ||
+          route !== state.route
+        ) return false;
+
+        route.loading = false;
+        route.error = error.message;
+
+        if (reroute) {
+          toast(
+            "Не удалось перестроить маршрут. Предыдущий маршрут сохранён."
+          );
+        } else {
+          showRoutePanel();
+        }
+
+        return false;
+      }
+    }
+
+    /* =========================================================
+       MANEUVER INSTRUCTIONS
+    ========================================================= */
+
+    function maneuverIcon(step) {
+      const maneuver = step.maneuver || {};
+      const modifier = maneuver.modifier || "";
+
+      if (maneuver.type === "arrive") return "flag";
+      if (maneuver.type === "depart") return "navigation";
+      if (maneuver.type === "roundabout") return "rotate-cw";
+      if (modifier.includes("uturn")) return "undo-2";
+      if (modifier.includes("left")) return "corner-up-left";
+      if (modifier.includes("right")) return "corner-up-right";
+
+      return "arrow-up";
+    }
+
+    function stepInstruction(step) {
+      const maneuver = step.maneuver || {};
+      const modifier = maneuver.modifier || "";
+
+      const direction = {
+        left: "налево",
+        right: "направо",
+        "slight left": "плавно налево",
+        "slight right": "плавно направо",
+        "sharp left": "резко налево",
+        "sharp right": "резко направо",
+        straight: "прямо",
+        uturn: "в обратном направлении"
+      }[modifier] || "";
+
+      const street = step.name ? ` — ${step.name}` : "";
+
+      switch (maneuver.type) {
+        case "depart":
+          return `Начните движение${street}`;
+
+        case "arrive":
+          return "Вы прибыли в пункт назначения";
+
+        case "roundabout":
+        case "rotary":
+          return maneuver.exit
+            ? `На круговом движении выберите съезд №${maneuver.exit}${street}`
+            : `Следуйте по круговому движению${street}`;
+
+        case "exit roundabout":
+        case "exit rotary":
+          return `Съезжайте с кругового движения${street}`;
+
+        case "merge":
+          return `Перестройтесь ${direction}${street}`;
+
+        case "fork":
+          return `На развилке держитесь ${direction}${street}`;
+
+        case "on ramp":
+          return `Выезжайте на съезд ${direction}${street}`;
+
+        case "off ramp":
+          return `Сверните на съезд ${direction}${street}`;
+
+        case "turn":
+          return modifier === "uturn"
+            ? `Развернитесь${street}`
+            : `Поверните ${direction}${street}`;
+
+        case "end of road":
+          return `В конце дороги поверните ${direction}${street}`;
+
+        default:
+          return `Продолжайте движение ${direction}${street}`;
+      }
+    }
+
+    /* =========================================================
+       NAVIGATION
+    ========================================================= */
+
+    function nearestRoutePosition(coords, geometry) {
+      if (!geometry || geometry.length < 2) return null;
+
+      const latScale = 111320;
+
+      const lonScale = Math.max(
+        1,
+        Math.cos(coords[1] * Math.PI / 180) * latScale
+      );
+
+      let best = {
+        distance: Infinity,
+        index: 0,
+        fraction: 0,
+        traveled: 0
+      };
+
+      let total = 0;
+
+      for (let i = 0; i < geometry.length - 1; i++) {
+        const a = geometry[i];
+        const b = geometry[i + 1];
+
+        const ax = (a[0] - coords[0]) * lonScale;
+        const ay = (a[1] - coords[1]) * latScale;
+
+        const bx = (b[0] - coords[0]) * lonScale;
+        const by = (b[1] - coords[1]) * latScale;
+
+        const dx = bx - ax;
+        const dy = by - ay;
+
+        const squared = dx * dx + dy * dy;
+
+        const t = squared
+          ? clamp(-(ax * dx + ay * dy) / squared, 0, 1)
+          : 0;
+
+        const distance = Math.hypot(
+          ax + t * dx,
+          ay + t * dy
+        );
+
+        const segmentLength = distanceBetween(a, b);
+
+        if (distance < best.distance) {
+          best = {
+            distance,
+            index: i,
+            fraction: t,
+            traveled: total + segmentLength * t
+          };
+        }
+
+        total += segmentLength;
+      }
+
+      best.total = total;
+      best.remaining = Math.max(0, total - best.traveled);
+
+      return best;
+    }
+
+    async function startNavigation() {
+      const route = state.route;
+
+      if (!route || !activeRoute()) return;
+
+      try {
+        const user = await getLocation();
+
+        if (!user || route !== state.route) return;
+
+        if (user.accuracy > 150) {
+          toast(
+            "Низкая точность GPS. Проверьте разрешение точной геолокации.",
+            4500
+          );
+        }
+
+        if (distanceBetween(user.coords, route.start.coords) > 100) {
+          const rebuild = confirm(
+            "Вы находитесь далеко от начальной точки. " +
+            "Построить маршрут от текущего местоположения?"
+          );
+
+          if (!rebuild) return;
+
+          route.start = {
+            name: "Моё местоположение",
+            address: coordsText(user.coords),
+            coords: user.coords,
+            live: true
+          };
+
+          const successful = await calculateRoute();
+
+          if (!successful || state.route !== route) return;
+        }
+
+        route.navigating = true;
+        route.showSteps = false;
+
+        state.following = true;
+        state.deviationCount = 0;
+        state.lastReroute = 0;
+
+        startLocationWatch();
+        updateLocationButton();
+
+        state.map?.easeTo({
+          center: user.coords,
+          zoom: 17,
+          pitch: 40,
+          offset: [0, -55],
+          duration: duration(850)
+        });
+
+        showNavigationPanel();
+        updateNavigation();
+
+      } catch (error) {
+        toast(error.message, 4500);
+      }
+    }
+
+    function updateNavigation() {
+      const route = state.route;
+      const selected = activeRoute();
+      const user = state.user;
+
+      if (!route?.navigating || !selected || !user) return;
+
+      const match = nearestRoutePosition(
+        user.coords,
+        selected.geometry.coordinates
+      );
+
+      if (!match) return;
+
+      const ratio = match.total
+        ? clamp(match.traveled / match.total, 0, 1)
+        : 0;
+
+      const traveled = selected.distance * ratio;
+
+      const steps = selected.legs.flatMap(
+        leg => leg.steps || []
+      );
+
+      let passed = 0;
+      let currentStep = 0;
+
+      for (let i = 0; i < steps.length; i++) {
+        if (passed + steps[i].distance >= traveled) {
+          currentStep = i;
+          break;
+        }
+
+        passed += steps[i].distance;
+        currentStep = i;
+      }
+
+      const current = steps[currentStep];
+      const next = steps[currentStep + 1] || current;
+
+      route.progress = {
+        remaining: selected.distance * (1 - ratio),
+        time: selected.duration * (1 - ratio),
+        step: next,
+
+        nextDistance: current
+          ? Math.max(0, passed + current.distance - traveled)
+          : 0,
+
+        offRoute: match.distance
+      };
+
+      const arriving =
+        distanceBetween(user.coords, route.end.coords) < 30 &&
+        user.accuracy < 60;
+
+      if (arriving) {
+        stopNavigation();
+        toast("Вы прибыли в пункт назначения.", 5000);
+        return;
+      }
+
+      const threshold = Math.max(
+        route.mode === "car" ? 55 : 35,
+        user.accuracy * 1.7
+      );
+
+      if (match.distance > threshold && user.accuracy < 100) {
+        state.deviationCount++;
+      } else {
+        state.deviationCount = 0;
+      }
+
+      if (
+        state.deviationCount >= 3 &&
+        Date.now() - state.lastReroute > CONFIG.rerouteInterval &&
+        !route.loading
+      ) {
+        state.lastReroute = Date.now();
+        state.deviationCount = 0;
+
+        route.start = {
+          name: "Моё местоположение",
+          address: coordsText(user.coords),
+          coords: [...user.coords],
+          live: true
+        };
+
+        calculateRoute({
+          reroute: true,
+          remember: false
+        });
+      }
+
+      if (state.currentPage === "route") {
+        refreshNavigationText();
+      }
+    }
+
+    function navigationContent() {
+      const route = state.route;
+      const selected = activeRoute();
+
+      if (!route || !selected) return "";
+
+      const progress = route.progress;
+
+      const step = progress?.step ||
+        selected.legs[0]?.steps?.[0];
+
+      const instruction = step
+        ? stepInstruction(step)
+        : "Следуйте по маршруту";
+
+      return `
+        <div class="navigation-instruction">
+          <div class="row">
+            ${icon(step ? maneuverIcon(step) : "navigation")}
+
+            <div class="grow">
+              <strong>
+                ${progress
+                  ? `Через ${formatDistance(progress.nextDistance)}`
+                  : "Начните движение"}
+              </strong>
+
+              <span>${escapeHTML(instruction)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="route-meta">
+          <strong>
+            ${formatTime(progress?.time ?? selected.duration)}
+          </strong>
+
+          <span>
+            · ${formatDistance(progress?.remaining ?? selected.distance)}
+          </span>
+        </div>
+
+        <p class="small muted">
+          ${route.loading
+            ? "Перестроение маршрута…"
+            : `До: ${escapeHTML(route.end.name)}`}
+        </p>
+      `;
+    }
+
+    function refreshNavigationText() {
+      const element = $("#navigationContent");
+
+      if (element) {
+        element.innerHTML = navigationContent();
+        renderIcons();
+      }
+    }
+
+    function showNavigationPanel() {
+      if (!state.route?.navigating) return;
+
+      showSheet("route", `
+        <div id="navigationContent">
+          ${navigationContent()}
+        </div>
+
+        <div class="row" style="margin-top:15px">
+          <button
+            class="button secondary grow"
+            data-action="locate"
+          >
+            ${icon("locate-fixed")} Следовать
+          </button>
+
+          <button
+            class="button danger grow"
+            data-action="stopNavigation"
+          >
+            ${icon("square")} Завершить
+          </button>
+        </div>
+      `);
+    }
+
+    function stopNavigation() {
+      if (!state.route) return;
+
+      state.routeController?.abort();
+      state.routeVersion++;
+
+      state.route.navigating = false;
+      state.route.loading = false;
+
+      state.following = false;
+
+      stopLocationWatch();
+      updateLocationButton();
+
+      state.map?.easeTo({
+        pitch: 0,
+        bearing: 0,
+        duration: duration(500)
+      });
+
+      showRoutePanel();
+
+      requestAnimationFrame(fitRoute);
+    }
+
+    /* =========================================================
+       PROFILE & SETTINGS
+    ========================================================= */
+
+    function initials(name) {
+      return (
+        String(name || "S")
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map(word => word[0])
+          .join("")
+          .toUpperCase() || "S"
+      );
+    }
+
+    function applyAvatar(element, avatar = db.profile.avatar) {
+      if (!element) return;
+
+      const safeImage = typeof avatar === "string" &&
+        /^data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(
+          avatar
+        );
+
+      if (safeImage) {
+        element.style.backgroundImage = `url("${avatar}")`;
+        element.textContent = "";
+      } else {
+        element.style.backgroundImage = "";
+        element.textContent = initials(db.profile.name);
+      }
+    }
+
+    function switchRow(title, description, setting) {
+      return `
+        <label class="list-item">
+          <span class="list-text">
+            <strong>${escapeHTML(title)}</strong>
+            <small>${escapeHTML(description)}</small>
+          </span>
+
+          <span class="switch">
+            <input
+              type="checkbox"
+              data-setting="${setting}"
+              ${db.settings[setting] ? "checked" : ""}
+            >
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      `;
+    }
+
+    function settingsLink(action, symbol, title, subtitle = "") {
+      return `
+        <button class="list-item" data-action="${action}">
+          <span class="list-icon">${icon(symbol)}</span>
+
+          <span class="list-text">
+            <strong>${escapeHTML(title)}</strong>
+
+            ${subtitle
+              ? `<small>${escapeHTML(subtitle)}</small>`
+              : ""}
+          </span>
+
+          ${icon("chevron-right")}
+        </button>
+      `;
+    }
+
+    function showProfile() {
+      showSheet("profile", `
+        ${header("Профиль")}
+
+        <div class="profile-head">
+          <button
+            class="avatar large"
+            id="profileAvatar"
+            data-action="editProfile"
+            aria-label="Изменить профиль"
+          ></button>
+
+          <div class="grow">
+            <h3>${escapeHTML(db.profile.name)}</h3>
+
+            <p class="subtitle">
+              ${db.profile.nickname
+                ? `@${escapeHTML(db.profile.nickname)}`
+                : "Локальный профиль"}
+            </p>
+
+            <button
+              class="text-button"
+              style="margin-top:6px"
+              data-action="editProfile"
+            >
+              Редактировать
+            </button>
+          </div>
+        </div>
+
+        ${section("Оформление")}
+
+        <div class="segmented">
+          ${[
+            ["auto", "monitor", "Авто"],
+            ["light", "sun", "Светлая"],
+            ["dark", "moon", "Тёмная"]
+          ].map(([id, symbol, label]) => `
+            <button
+              class="segment ${
+                db.settings.theme === id ? "active" : ""
+              }"
+              data-action="theme"
+              data-id="${id}"
+            >
+              ${icon(symbol)} ${label}
+            </button>
+          `).join("")}
+        </div>
+
+        ${section("Эффект стекла")}
+
+        <div class="segmented">
+          ${[
+            ["lightweight", "layers", "Лёгкое"],
+            ["real", "gem", "3D"],
+            ["flat", "zap", "Быстрое"]
+          ].map(([id, symbol, label]) => `
+            <button
+              class="segment ${(["real", "flat"].includes(db.settings.glassMode)
+                ? db.settings.glassMode
+                : "lightweight") === id ? "active" : ""}"
+              data-action="glassMode"
+              data-id="${id}"
+            >
+              ${icon(symbol)} ${label}
+            </button>
+          `).join("")}
+        </div>
+        <p class="subtitle" style="margin:8px 3px 0">
+          Лёгкое — стекло с небольшим размытием. 3D — реалистичное искажение, самое ресурсоёмкое. Быстрое — без размытия, максимальная плавность на слабых устройствах. Если карта начнёт тормозить, приложение само включит «Быстрое».
+        </p>
+
+        ${section("Карта")}
+
+        <div class="group">
+          ${settingsLink(
+            "layers",
+            "layers-3",
+            "Слои карты",
+            {
+              standard: "Стандартная",
+              minimal: "Минималистичная",
+              dark: "Тёмная"
+            }[db.settings.layer]
+          )}
+
+          ${switchRow(
+            "Геолокация",
+            "Разрешить приложению определять ваше положение",
+            "geolocation"
+          )}
+        </div>
+
+        ${section("Приложение")}
+
+        <div class="group">
+          ${settingsLink(
+            "privacy",
+            "shield-check",
+            "Конфиденциальность и история"
+          )}
+
+          ${settingsLink(
+            "clearAllHistory",
+            "trash-2",
+            "Очистить историю"
+          )}
+
+          ${settingsLink(
+            "about",
+            "info",
+            "О приложении",
+            "SYFS MAP 2.0"
+          )}
+        </div>
+
+        <p
+          class="subtitle"
+          style="text-align:center;margin-top:21px"
+        >
+          SYFS MAP · Explore without limits.
+        </p>
+      `, 3);
+
+      applyAvatar($("#profileAvatar"));
+    }
+
+    function showEditProfile() {
+      state.avatarDraft = db.profile.avatar;
+
+      showSheet("editProfile", `
+        ${header("Редактировать профиль")}
+
+        <div class="stack">
+          <div class="profile-head">
+            <button
+              class="avatar large"
+              id="editAvatar"
+              data-action="uploadAvatar"
+              aria-label="Загрузить фотографию"
+            ></button>
+
+            <div class="stack">
+              <button
+                class="text-button"
+                data-action="uploadAvatar"
+              >
+                Выбрать фотографию
+              </button>
+
+              <button
+                class="text-button danger"
+                data-action="removeAvatar"
+              >
+                Удалить фотографию
+              </button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Имя</span>
+
+            <input
+              class="input-box"
+              id="profileName"
+              maxlength="60"
+              value="${escapeHTML(db.profile.name)}"
+              autocomplete="name"
+            >
+          </label>
+
+          <label class="field">
+            <span>Никнейм</span>
+
+            <input
+              class="input-box"
+              id="profileNickname"
+              maxlength="40"
+              value="${escapeHTML(db.profile.nickname)}"
+              placeholder="username"
+              autocapitalize="none"
+            >
+          </label>
+
+          <button
+            class="button primary full"
+            data-action="saveProfile"
+          >
+            ${icon("check")} Сохранить
+          </button>
+        </div>
+      `, 3);
+
+      applyAvatar($("#editAvatar"), state.avatarDraft);
+    }
+
+    function saveProfile() {
+      const name = $("#profileName").value.trim();
+
+      const nickname = $("#profileNickname").value
+        .replace(/^@+/, "")
+        .trim();
+
+      if (!name) {
+        toast("Введите имя.");
+        return;
+      }
+
+      const previous = { ...db.profile };
+
+      db.profile = {
+        name,
+        nickname,
+        avatar: state.avatarDraft || ""
+      };
+
+      if (!persist()) {
+        db.profile = previous;
+        return;
+      }
+
+      applyAvatar($("#topAvatar"));
+      showProfile();
+      toast("Профиль обновлён");
+    }
+
+    async function handleAvatarUpload(file) {
+      if (!file) return;
+
+      if (
+        !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+      ) {
+        toast("Выберите PNG, JPEG или WebP.");
+        return;
+      }
+
+      if (file.size > 8 * 1024 * 1024) {
+        toast("Максимальный размер изображения — 8 МБ.");
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+
+      try {
+        const image = new Image();
+
+        image.src = url;
+
+        await image.decode();
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+
+        const context = canvas.getContext("2d");
+
+        const side = Math.min(
+          image.naturalWidth,
+          image.naturalHeight
+        );
+
+        context.drawImage(
+          image,
+          (image.naturalWidth - side) / 2,
+          (image.naturalHeight - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          256,
+          256
+        );
+
+        state.avatarDraft = canvas.toDataURL("image/jpeg", .86);
+
+        applyAvatar($("#editAvatar"), state.avatarDraft);
+
+      } catch {
+        toast("Не удалось обработать изображение.");
+
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function showPrivacy() {
+      showSheet("privacy", `
+        ${header("Конфиденциальность")}
+
+        <div class="group">
+          ${switchRow(
+            "Сохранять историю",
+            "Поисковые запросы, выбранные места и маршруты",
+            "history"
+          )}
+
+          ${switchRow(
+            "Запоминать положение карты",
+            "Восстанавливать последнюю область при запуске",
+            "rememberMap"
+          )}
+
+          ${switchRow(
+            "Геолокация",
+            "Доступ к координатам устройства",
+            "geolocation"
+          )}
+        </div>
+
+        ${section("Управление данными")}
+
+        <div class="group">
+          ${settingsLink(
+            "clearAllHistory",
+            "trash-2",
+            "Удалить историю"
+          )}
+
+          ${settingsLink(
+            "exportData",
+            "download",
+            "Экспортировать данные",
+            "JSON-файл с настройками и сохранёнными местами"
+          )}
+        </div>
+
+        <p class="subtitle" style="margin-top:16px">
+          Профиль, заметки, история и избранное хранятся
+          в LocalStorage этого браузера.
+        </p>
+
+        <p class="subtitle">
+          Для загрузки карты приложение обращается к CARTO.
+          Поисковые запросы и координаты передаются Photon,
+          а точки маршрута — сервису OSRM.
+        </p>
+
+        <p class="subtitle">
+          Отключение геолокации в приложении не изменяет
+          системные разрешения браузера.
+        </p>
+
+        <button
+          class="button full danger"
+          style="margin-top:18px"
+          data-action="resetApplication"
+        >
+          ${icon("trash-2")} Удалить все локальные данные
+        </button>
+      `, 3);
+    }
+
+    function showAbout() {
+      showSheet("about", `
+        ${header("SYFS MAP", "Explore without limits.")}
+
+        <div class="group">
+          <div class="list-item">
+            <span class="list-icon">${icon("map")}</span>
+
+            <span class="list-text">
+              <strong>SYFS MAP 2.0</strong>
+              <small>Векторная карта и Liquid Glass UI</small>
+            </span>
+          </div>
+
+          <div class="list-item">
+            <span class="list-text">
+              <strong>Картографический движок</strong>
+              <small>MapLibre GL JS</small>
+            </span>
+          </div>
+
+          <div class="list-item">
+            <span class="list-text">
+              <strong>Картография</strong>
+              <small>OpenStreetMap · CARTO</small>
+            </span>
+          </div>
+
+          <div class="list-item">
+            <span class="list-text">
+              <strong>Поиск и маршрутизация</strong>
+              <small>Photon · OSRM</small>
+            </span>
+          </div>
+
+          <div class="list-item">
+            <span class="list-text">
+              <strong>Иконки</strong>
+              <small>Lucide</small>
+            </span>
+          </div>
+        </div>
+
+        <p class="subtitle" style="margin-top:18px">
+          Данные карты могут быть неполными или устаревшими.
+          Время маршрута является расчётным и не учитывает
+          актуальные дорожные пробки.
+        </p>
+
+        <p class="subtitle">
+          В режиме навигации соблюдайте дорожные знаки,
+          правила движения и учитывайте фактическую обстановку.
+        </p>
+      `, 3);
+    }
+
+    function handleSetting(name, checked) {
+      if (!Object.hasOwn(defaults.settings, name)) return;
+
+      db.settings[name] = checked;
+
+      if (name === "geolocation" && !checked) {
+        if (state.route?.navigating) {
+          stopNavigation();
+        }
+
+        stopLocationWatch();
+
+        cancelAnimationFrame(state.markerAnimation);
+
+        state.userMarker?.remove();
+        state.userMarker = null;
+        state.user = null;
+      }
+
+      if (name === "rememberMap" && !checked) {
+        clearTimeout(state.cameraTimer);
+        db.camera = null;
+      }
+
+      persist();
+    }
+
+    function exportData() {
+      const file = new Blob(
+        [JSON.stringify(db, null, 2)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(file);
+
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `syfs-map-${new Date().toISOString().slice(0, 10)}.json`;
+
+      link.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    /* =========================================================
+       CLIPBOARD & SHARING
+    ========================================================= */
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Скопировано");
+      } catch {
+        prompt("Скопируйте текст:", text);
+      }
+    }
+
+    async function sharePlace() {
+      const place = state.selected;
+      if (!place) return;
+
+      const [lon, lat] = place.coords;
+
+      const url =
+        `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}` +
+        `#map=17/${lat}/${lon}`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: place.name,
+            text: `${place.name}\n${place.address}`,
+            url
+          });
+
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") return;
+        }
+      }
+
+      copyText(`${place.name}\n${place.address}\n${url}`);
+    }
+
+    /* =========================================================
+       ACTION DISPATCHER
+    ========================================================= */
+
+    const actions = {
+      home: goHome,
+
+      closeSheet,
+
+      locate: locateUser,
+
+      compass() {
+        state.map?.easeTo({
+          bearing: 0,
+          pitch: 0,
+          duration: duration(600)
+        });
+      },
+
+      zoomIn() {
+        state.map?.zoomIn({
+          duration: duration(330)
+        });
+      },
+
+      zoomOut() {
+        state.map?.zoomOut({
+          duration: duration(330)
+        });
+      },
+
+      layers: showLayers,
+
+      setLayer(id) {
+        if (!Object.hasOwn(CONFIG.styles, id)) return;
+
+        db.settings.layer = id;
+        persist();
+        applyTheme();
+        showLayers();
+      },
+
+      flatMap() {
+        state.map?.easeTo({
+          pitch: 0,
+          duration: duration(650)
+        });
+
+        hideSheet();
+      },
+
+      tiltMap() {
+        state.map?.easeTo({
+          pitch: 50,
+          duration: duration(700)
+        });
+
+        hideSheet();
+      },
+
+      clearSearch() {
+        state.searchController?.abort();
+        state.searchVersion++;
+
+        $("#searchInput").value = "";
+        $("#clearSearch").hidden = true;
+
+        $("#searchInput").focus();
+
+        openSearch();
+        renderSearchHome();
+      },
+
+      retrySearch() {
+        searchPlaces($("#searchInput").value);
+      },
+
+      clearQueries() {
+        db.recentQueries = [];
+        persist();
+        renderSearchHome();
+      },
+
+      repeatQuery(id) {
+        const entry = db.recentQueries[Number(id)];
+
+        if (entry) {
+          runStoredQuery(entry.query);
+        }
+      },
+
+      selectResult(id) {
+        chooseSearchResult(Number(id));
+      },
+
+      async searchNearby() {
+        try {
+          const user = await getLocation();
+
+          if (!user) return;
+
+          state.map?.easeTo({
+            center: user.coords,
+            zoom: 15,
+            duration: duration(700)
+          });
+
+          toast("Выберите категорию для поиска рядом с вами.");
+          renderSearchHome();
+
+        } catch (error) {
+          toast(error.message, 4500);
+        }
+      },
+
+      category(id) {
+        const category = categories[Number(id)];
+
+        if (!category) return;
+
+        $("#searchInput").value = category.query;
+        $("#clearSearch").hidden = false;
+
+        searchPlaces(category.query, {
+          category,
+          remember: true
+        });
+      },
+
+      copyCoordinates() {
+        if (state.selected) {
+          copyText(coordsText(state.selected.coords));
+        }
+      },
+
+      sharePlace,
+
+      favorites: showFavorites,
+
+      toggleFavorite,
+
+      editFavorite: showEditFavorite,
+
+      saveFavorite,
+
+      newCollection: createCollection,
+
+      deleteCollection,
+
+      openFavorite(id) {
+        const item = db.favorites.find(
+          entry => entry.favoriteId === id
+        );
+
+        if (item) {
+          selectPlace(item);
+        }
+      },
+
+      deleteFavorite(id) {
+        if (!confirm("Удалить место из избранного?")) return;
+
+        db.favorites = db.favorites.filter(
+          item => item.favoriteId !== id
+        );
+
+        persist();
+        showFavorites();
+      },
+
+      recent: showRecent,
+
+      historyTab(id) {
+        if (!["places", "queries", "routes"].includes(id)) return;
+
+        state.historyTab = id;
+        showRecent();
+      },
+
+      openHistory(id) {
+        openHistory(Number(id));
+      },
+
+      deleteHistory(id) {
+        db[historyArrayName()].splice(Number(id), 1);
+
+        persist();
+        showRecent();
+      },
+
+      clearCurrentHistory() {
+        if (!confirm("Очистить выбранный раздел истории?")) return;
+
+        db[historyArrayName()] = [];
+
+        persist();
+        showRecent();
+      },
+
+      clearAllHistory,
+
+      newRoute() {
+        newRoute();
+      },
+
+      routeToPlace: routeToSelectedPlace,
+
+      chooseEndpoint,
+
+      cancelEndpoint() {
+        closeSearch(true);
+
+        $("#searchInput").value = "";
+        $("#searchInput").placeholder = "Поиск на карте";
+        $("#clearSearch").hidden = true;
+
+        showRoutePanel();
+      },
+
+      endpointMap: beginPicking,
+
+      cancelPick() {
+        cancelPicking(true);
+      },
+
+      async endpointLocation() {
+        const target = state.searchTarget;
+
+        if (!target || !state.route) return;
+
+        try {
+          const user = await getLocation();
+
+          if (!user || state.searchTarget !== target) return;
+
+          setRouteEndpoint(target, {
+            name: "Моё местоположение",
+            address: coordsText(user.coords),
+            coords: user.coords,
+            live: true
+          });
+
+          closeSearch(true);
+          showRoutePanel();
+
+        } catch (error) {
+          toast(error.message, 4500);
+        }
+      },
+
+      swapRoute() {
+        const route = state.route;
+
+        if (!route || route.navigating) return;
+
+        state.routeController?.abort();
+        state.routeVersion++;
+
+        [route.start, route.end] = [route.end, route.start];
+
+        route.active = 0;
+        route.routes = [];
+        route.error = "";
+        route.loading = false;
+
+        updateRouteMarkers();
+        paintRoutes();
+        showRoutePanel();
+
+        if (route.start && route.end) {
+          calculateRoute();
+        }
+      },
+
+      transport(id) {
+        const route = state.route;
+
+        if (!route || !Object.hasOwn(CONFIG.routers, id)) return;
+
+        if (route.mode === id && activeRoute()) return;
+
+        route.mode = id;
+        route.routes = [];
+        route.active = 0;
+        route.error = "";
+
+        paintRoutes();
+        showRoutePanel();
+
+        if (route.start && route.end) {
+          calculateRoute();
+        }
+      },
+
+      calculateRoute() {
+        calculateRoute();
+      },
+
+      routeAlternative(id) {
+        const route = state.route;
+        const index = Number(id);
+
+        if (!route?.routes[index]) return;
+
+        route.active = index;
+
+        paintRoutes();
+        showRoutePanel();
+
+        requestAnimationFrame(fitRoute);
+      },
+
+      fitRoute,
+
+      toggleSteps() {
+        if (!state.route) return;
+
+        state.route.showSteps = !state.route.showSteps;
+        showRoutePanel();
+      },
+
+      startNavigation,
+
+      stopNavigation,
+
+      profile: showProfile,
+
+      editProfile: showEditProfile,
+
+      saveProfile,
+
+      uploadAvatar() {
+        $("#avatarFile").click();
+      },
+
+      removeAvatar() {
+        state.avatarDraft = "";
+
+        applyAvatar($("#editAvatar"), "");
+      },
+
+      theme(id) {
+        if (!["auto", "light", "dark"].includes(id)) return;
+
+        db.settings.theme = id;
+
+        persist();
+        applyTheme();
+        showProfile();
+      },
+
+      glassMode(id) {
+        if (!["lightweight", "real", "flat"].includes(id)) return;
+        db.settings.glassMode = id;
+        persist();
+        applyGlassMode();
+        showProfile();
+        toast({
+          real: "Включено реалистичное стекло.",
+          flat: "Включён быстрый режим без размытия.",
+          lightweight: "Включено лёгкое стекло."
+        }[id]);
+      },
+
+      privacy: showPrivacy,
+
+      about: showAbout,
+
+      exportData,
+
+      resetApplication() {
+        if (!confirm(
+          "Удалить профиль, историю, избранное, коллекции и настройки?"
+        )) return;
+
+        stopLocationWatch();
+
+        try {
+          localStorage.removeItem(CONFIG.storageKey);
+          location.reload();
+        } catch {
+          toast("Не удалось очистить хранилище.");
+        }
+      }
+    };
+
+    /* =========================================================
+       EVENT HANDLERS
+    ========================================================= */
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-action]");
+
+      if (!button || button.disabled) return;
+
+      const action = button.dataset.action;
+      const handler = actions[action];
+
+      if (typeof handler !== "function") return;
+
+      try {
+        const result = handler(button.dataset.id, button, event);
+
+        if (result instanceof Promise) {
+          result.catch(error => {
+            console.error(error);
+
+            if (error.name !== "AbortError") {
+              toast(error.message || "Не удалось выполнить действие.");
+            }
+          });
+        }
+      } catch (error) {
+        console.error(error);
+        toast("Не удалось выполнить действие.");
+      }
+    });
+
+    $("#searchInput").addEventListener("focus", () => {
+      openSearch();
+    });
+
+    $("#searchInput").addEventListener("input", event => {
+      const query = event.target.value;
+
+      $("#clearSearch").hidden = !query;
+
+      clearTimeout(state.searchTimer);
+
+      state.searchController?.abort();
+      state.searchVersion++;
+
+      if (!query.trim()) {
+        renderSearchHome();
+        return;
+      }
+
+      if (query.trim().length < 2) {
+        $("#searchPanel").innerHTML = `
+          <p class="subtitle">Введите ещё один символ.</p>
+        `;
+
+        return;
+      }
+
+      state.searchTimer = setTimeout(() => {
+        searchPlaces(query);
+      }, CONFIG.searchDelay);
+    });
+
+    $("#searchForm").addEventListener("submit", event => {
+      event.preventDefault();
+
+      const query = $("#searchInput").value.trim();
+
+      if (!query) {
+        openSearch();
+        return;
+      }
+
+      clearTimeout(state.searchTimer);
+
+      $("#searchInput").blur();
+
+      searchPlaces(query, {
+        remember: true
+      });
+    });
+
+    document.addEventListener("change", event => {
+      const element = event.target;
+
+      if (element.dataset.setting) {
+        handleSetting(element.dataset.setting, element.checked);
+      }
+
+      if (element.id === "collectionFilter") {
+        state.collectionFilter = element.value;
+        showFavorites();
+      }
+
+      if (element.id === "avatarFile") {
+        const file = element.files?.[0];
+
+        handleAvatarUpload(file);
+
+        element.value = "";
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+
+      if (state.picking) {
+        cancelPicking();
+        return;
+      }
+
+      if (!$("#searchPanel").hidden) {
+        const hadTarget = state.searchTarget;
+
+        closeSearch(true);
+
+        $("#searchInput").placeholder = "Поиск на карте";
+
+        if (hadTarget && state.route) {
+          showRoutePanel();
+        }
+
+        return;
+      }
+
+      if (state.currentPage) {
+        closeSheet();
+      }
+    });
+
+    /* =========================================================
+       SHEET DRAG GESTURE
+    ========================================================= */
+
+    {
+      const grip = $("#sheetGrip");
+      const sheet = $("#sheet");
+
+      let drag = null;
+
+      grip.addEventListener("pointerdown", event => {
+        if (!sheet.classList.contains("open")) return;
+
+        drag = {
+          startY: event.clientY,
+          lastY: event.clientY,
+          startTime: performance.now(),
+          pointerId: event.pointerId
+        };
+
+        grip.setPointerCapture(event.pointerId);
+        sheet.style.transition = "none";
+      });
+
+      grip.addEventListener("pointermove", event => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+
+        drag.lastY = event.clientY;
+
+        const delta = event.clientY - drag.startY;
+
+        const offset = delta > 0
+          ? delta
+          : delta * .12;
+
+        sheet.style.transform = `translateY(${offset}px)`;
+        sheet.style.opacity = String(
+          clamp(1 - Math.max(0, offset) / 450, .5, 1)
+        );
+      });
+
+      function finishDrag(event) {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+
+        const distance = drag.lastY - drag.startY;
+        const elapsed = performance.now() - drag.startTime;
+
+        const velocity = distance / Math.max(1, elapsed);
+
+        drag = null;
+
+        sheet.style.transition = "";
+        sheet.style.transform = "";
+        sheet.style.opacity = "";
+
+        if (distance > 95 || (distance > 35 && velocity > .65)) {
+          closeSheet();
+        }
+      }
+
+      grip.addEventListener("pointerup", finishDrag);
+      grip.addEventListener("pointercancel", finishDrag);
+    }
+
+    /* =========================================================
+       CONNECTIVITY
+    ========================================================= */
+
+    function updateConnectivity() {
+      $("#networkBanner").hidden = navigator.onLine;
+    }
+
+    window.addEventListener("offline", () => {
+      updateConnectivity();
+      toast("Интернет недоступен. Локальные данные сохранены.");
+    });
+
+    window.addEventListener("online", () => {
+      updateConnectivity();
+
+      toast("Подключение восстановлено");
+
+      if (state.map) {
+        if (!state.map.isStyleLoaded()) {
+          state.map.setStyle(selectedStyle());
+        } else {
+          state.map.triggerRepaint();
+        }
+      }
+    });
+
+    /* =========================================================
+       MOBILE KEYBOARD
+    ========================================================= */
+
+    if (window.visualViewport) {
+      const viewport = window.visualViewport;
+
+      viewport.addEventListener("resize", () => {
+        const keyboard =
+          window.innerHeight - viewport.height > 150;
+
+        document.body.classList.toggle("keyboard-open", keyboard);
+
+        if (keyboard) {
+          const visibleHeight = viewport.height;
+
+          $("#searchPanel").style.maxHeight =
+            `${Math.max(110, visibleHeight - 100)}px`;
+
+          $("#sheet").style.maxHeight =
+            `${Math.max(130, visibleHeight - 95)}px`;
+
+          $("#sheet").style.bottom =
+            `${Math.max(
+              10,
+              window.innerHeight - visibleHeight -
+              viewport.offsetTop + 10
+            )}px`;
+        } else {
+          $("#searchPanel").style.maxHeight = "";
+          $("#sheet").style.maxHeight = "";
+          $("#sheet").style.bottom = "";
+        }
+      });
+    }
+
+    /* =========================================================
+       BOOT
+    ========================================================= */
+
+    function boot() {
+      applyTheme(false);
+      applyGlassMode();
+      updateConnectivity();
+      applyAvatar($("#topAvatar"));
+      renderIcons();
+
+      initMap();
+      setTab(0);
+    }
+
+    boot();
+  </script>
+</body>
+</html>
